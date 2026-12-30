@@ -125,8 +125,8 @@
     /* Subtle top-ambient background */
     .soft-screen {
       background:
-        radial-gradient(circle at 20% 10%, rgba(254, 243, 199, 0.28), transparent 45%),
-        radial-gradient(circle at 80% 15%, rgba(209, 250, 229, 0.3), transparent 45%),
+        radial-gradient(circle at 20% 10%, color-mix(in srgb, var(--glow-orange) 65%, transparent), transparent 45%),
+        radial-gradient(circle at 80% 15%, color-mix(in srgb, var(--glow-green) 65%, transparent), transparent 45%),
         var(--bg);
     }
 
@@ -375,8 +375,8 @@
 
     .btn-primary:hover:not(:disabled) {
       box-shadow:
-        -10px 10px 26px rgba(251, 191, 114, 0.55),
-        10px 10px 26px rgba(134, 239, 172, 0.55),
+        -10px 10px 26px var(--glow-orange),
+        10px 10px 26px var(--glow-green),
         0 8px 20px rgba(20, 20, 20, 0.18);
     }
 
@@ -614,7 +614,7 @@
 
   <!-- Tombol Wavy Hitam (muncul khusus saat memakai kode trial CTTMDH) -->
   <button type="button" id="trial-switch-btn" aria-label="Masukkan kode pribadi">
-    <span>Masukkan kode pribadi</span>
+    <span>🔐 Masukkan kode pribadi</span>
   </button>
 
   <!-- 1. Onboarding Material Card -->
@@ -933,5 +933,161 @@
       onboardingScreen.classList.add('active');
     }
   </script>
+<style>
+  #trial-switch-btn {
+    justify-content: center;
+    width: 214px;
+    padding: 12px 16px;
+    border: 1.5px solid #c9ced6;
+    background: #ffffff;
+    color: #141414;
+    font-size: 0.82rem;
+    font-weight: 800;
+    white-space: nowrap;
+    --ombak: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 40' preserveAspectRatio='none'%3E%3Cpath fill='%239ca3af' fill-opacity='.32' d='M0 20Q30 2 60 20T120 20V40H0Z'/%3E%3C/svg%3E");
+    animation: denyut 2s ease-in-out infinite;
+    transition: translate 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.15s ease;
+  }
+  #trial-switch-btn::after { animation-duration: 4s; }
+
+  @keyframes denyut {
+    0%, 100% {
+      box-shadow:
+        -8px 6px 18px var(--glow-orange),
+        8px 6px 18px var(--glow-green),
+        0 6px 14px rgba(20,20,20,.14),
+        0 0 0 0 rgba(156,163,175,.6);
+    }
+    50% {
+      box-shadow:
+        -12px 8px 28px var(--glow-orange),
+        12px 8px 28px var(--glow-green),
+        0 8px 18px rgba(20,20,20,.16),
+        0 0 0 6px rgba(156,163,175,0);
+    }
+  }
+
+  /* Teks bergantian */
+  #trial-switch-btn span { transition: opacity 0.25s ease, translate 0.25s ease; }
+  #trial-switch-btn span.ganti { opacity: 0; translate: 0 8px; }
+
+  /* Menyelip ke samping saat di-scroll */
+  #trial-switch-btn.tenggelam { translate: calc(80% + 12px) 0; /* 80% di luar layar */ }
+  #trial-switch-btn.tenggelam span { opacity: 0; }
+  #trial-switch-btn::before {
+    content: "‹";
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    translate: 0 -55%;
+    font-size: 1.4rem;
+    opacity: 0;
+  }
+  #trial-switch-btn.tenggelam::before { opacity: 1; }
+
+  @media (prefers-reduced-motion: reduce) {
+    #trial-switch-btn {
+      animation: none;
+      transition: none;
+      box-shadow: -8px 6px 18px var(--glow-orange), 8px 6px 18px var(--glow-green);
+    }
+  }
+</style>
+
+<script>
+  (function () {
+    const teks = [
+      '🔐 Masukkan kode pribadi',
+      '🔑 Dapatkan kode akses',
+      '✨ Full version di sini',
+      '🐣 Promo early bird',
+      '🔥 Diskon 50%'
+    ];
+    const label = trialSwitchBtn.querySelector('span');
+    let urutan = 0;
+
+    setInterval(() => {
+      if (trialSwitchBtn.classList.contains('tenggelam')) return;
+      label.classList.add('ganti');
+      setTimeout(() => {
+        urutan = (urutan + 1) % teks.length;
+        label.textContent = teks[urutan];
+        trialSwitchBtn.setAttribute('aria-label', teks[urutan]);
+        label.classList.remove('ganti');
+      }, 250);
+    }, 2500);
+
+    let timer;
+    function sembunyikan() {
+      trialSwitchBtn.classList.add('tenggelam');
+      clearTimeout(timer);
+      timer = setTimeout(() => trialSwitchBtn.classList.remove('tenggelam'), 3000);
+    }
+
+    // Sinyal scroll dikirim dari aplikasi di dalam iframe
+    window.addEventListener('message', (e) => {
+      if (e.data === 'easykasku-scroll') sembunyikan();
+    });
+
+    // Klik: menggantikan aksi klik yang lama
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#trial-switch-btn')) return;
+      e.stopPropagation();
+
+      // Kalau sedang menyelip, ketukan pertama hanya memunculkan tombol
+      if (trialSwitchBtn.classList.contains('tenggelam')) {
+        clearTimeout(timer);
+        trialSwitchBtn.classList.remove('tenggelam');
+        return;
+      }
+      if (urutan === 0) {
+        showCodeScreen();
+      } else {
+        window.open(document.querySelector('.pin-link').href, '_blank', 'noopener');
+      }
+    }, true);
+  })();
+</script>
+<style>
+  /* Semua ambience berganti warna */
+  @property --glow-orange { syntax: '<color>'; inherits: true; initial-value: rgba(253,190,160,.75); }
+  @property --glow-green  { syntax: '<color>'; inherits: true; initial-value: rgba(170,232,192,.75); }
+  :root { animation: warna-ambience 12s linear infinite; }
+  @keyframes warna-ambience {
+    0%, 100% { --glow-orange: rgba(253,190,160,.75);  --glow-green: rgba(170,232,192,.75); }
+    20%      { --glow-orange: rgba(249,194,221,.75); --glow-green: rgba(253,230,163,.75); }
+    40%      { --glow-orange: rgba(204,190,250,.75); --glow-green: rgba(249,194,221,.75); }
+    60%      { --glow-orange: rgba(176,210,250,.75);  --glow-green: rgba(204,190,250,.75); }
+    80%      { --glow-orange: rgba(170,232,222,.75);  --glow-green: rgba(176,210,250,.75); }
+  }
+  @media (prefers-reduced-motion: reduce) { :root { animation: none; } }
+</style>
+<style>
+  /* Badan tombol floating ikut warna ambience */
+  #trial-switch-btn {
+    border: 2.5px solid transparent;
+    background:
+      linear-gradient(100deg, var(--glow-orange), var(--glow-green)) padding-box,
+      linear-gradient(#ffffff, #ffffff) padding-box,
+      linear-gradient(100deg, var(--glow-orange), var(--glow-green)) border-box,
+      linear-gradient(100deg, var(--glow-orange), var(--glow-green)) border-box,
+      #ffffff;
+    --ombak: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 40' preserveAspectRatio='none'%3E%3Cpath fill='%23ffffff' fill-opacity='.45' d='M0 20Q30 2 60 20T120 20V40H0Z'/%3E%3C/svg%3E");
+  }
+</style>
+<style>
+  /* Tulisan tombol floating ikut berganti warna (versi gelap agar terbaca) */
+  @property --teks-ambience { syntax: '<color>'; inherits: true; initial-value: #7c2d12; }
+  @keyframes warna-teks {
+    0%, 100% { --teks-ambience: #7c2d12; }
+    20%      { --teks-ambience: #831843; }
+    40%      { --teks-ambience: #4c1d95; }
+    60%      { --teks-ambience: #1e3a8a; }
+    80%      { --teks-ambience: #134e4a; }
+  }
+  :root { animation: warna-ambience 12s linear infinite, warna-teks 12s linear infinite; }
+  #trial-switch-btn { color: var(--teks-ambience); }
+  @media (prefers-reduced-motion: reduce) { :root { animation: none; } }
+</style>
 </body>
 </html>
