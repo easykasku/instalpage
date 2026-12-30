@@ -716,18 +716,14 @@
   </section>
 
   <script>
-    // Daftar Kode Akses -> URL Web App (huruf + angka, otomatis uppercase)
-    const ACCESS_CODE_MAP = {
-      '136400': 'https://script.google.com/macros/s/AKfycbwbtWg6znb2QiWflZKZ-bf0DQYSyy3RwM8lSMCa9_PaR6kCLUfqSilroYZ5mcArNHnL/exec',
-      'P7HFLL': 'https://script.google.com/macros/s/AKfycbzFCpHSRZS7gEZat_QCACp7jaBkAHMZR7aHV2ML663G2qoxVEBVHeIZF45feaHCmIR0/exec',
-      'CTTMDH': 'https://script.google.com/macros/s/AKfycbxMg2FLRj00WglXl5QpJC0RCzPn-xhshHBlqYsQeb0SUa8P4TBu2TkNj3yKbjtgNzrR/exec'
-    };
+    // Ganti dengan URL /exec dari Gerbang.gs
+    const GERBANG_URL = 'https://script.google.com/macros/s/AKfycbzNUhVa_VqXJLRqXoogCCi7AyCzs0q6o3DbMeqsI-tNtAaBRc2U_J1utKBBL0zLWkQ/exec';
 
-    const TRIAL_CODES = new Set(['CTTMDH']);
     const KEY_ADDED = 'easykasku_added_to_home';
     const KEY_CODE = 'easykasku_saved_code';
+    let sedangCek = false;
 
-    // Parameter URL: ?reset=1, ?code=P7HFLL, ?ganti=1
+    // Parameter URL: ?reset=1, ?code=XXXXXX, ?ganti=1
     const params = new URLSearchParams(window.location.search);
     if (params.get('reset') === '1') {
       try {
@@ -776,11 +772,6 @@
     setTab(isIOS ? 'ios' : 'android');
     tabButtons.forEach((btn) => btn.addEventListener('click', () => setTab(btn.dataset.target)));
 
-    function syncTrialSwitchButton(code) {
-      const normalized = String(code || '').toUpperCase();
-      trialSwitchBtn.classList.toggle('visible', TRIAL_CODES.has(normalized));
-    }
-
     function showCodeScreen() {
       trialSwitchBtn.classList.remove('visible');
       onboardingScreen.classList.remove('active');
@@ -791,20 +782,22 @@
       setTimeout(() => pinBoxes[0].focus(), 200);
     }
 
-    function showLogoAndOpenApp(url, code) {
+    function showLogo() {
       onboardingScreen.classList.remove('active');
       pinScreen.classList.remove('active');
-      logoScreen.classList.add('active');
       logoScreen.classList.remove('hidden');
-      syncTrialSwitchButton(code);
+      logoScreen.classList.add('active');
+    }
+
+    function openApp(url, isTrial) {
+      showLogo();
+      trialSwitchBtn.classList.toggle('visible', !!isTrial);
 
       let done = false;
       function finishLogo() {
         if (done) return;
         done = true;
-        setTimeout(() => {
-          logoScreen.classList.add('hidden');
-        }, 250);
+        setTimeout(() => logoScreen.classList.add('hidden'), 250);
       }
 
       appFrame.addEventListener('load', finishLogo, { once: true });
@@ -812,51 +805,58 @@
       setTimeout(finishLogo, 5000);
     }
 
+    function tampilkanGagal(pesan) {
+      showCodeScreen();
+      pinError.textContent = pesan;
+      pinBoxesWrap.classList.remove('shake');
+      void pinBoxesWrap.offsetWidth;
+      pinBoxesWrap.classList.add('shake');
+    }
+
+    async function verifyCode(code) {
+      if (sedangCek) return;
+      sedangCek = true;
+      const normalized = String(code || '').trim().toUpperCase();
+      showLogo();
+
+      try {
+        const res = await fetch(GERBANG_URL, { method: 'POST', body: normalized });
+        const data = await res.json();
+        if (!data.ok) {
+          tampilkanGagal(data.pesan);
+          return;
+        }
+        try {
+          localStorage.setItem(KEY_ADDED, '1');
+          localStorage.setItem(KEY_CODE, normalized);
+          localStorage.removeItem('easykasku_saved_pin');
+        } catch (e) {}
+        openApp(data.url, data.trial);
+      } catch (e) {
+        tampilkanGagal('Tidak bisa terhubung. Periksa internet lalu coba lagi.');
+      } finally {
+        sedangCek = false;
+      }
+    }
+
     function getEnteredCode() {
       return pinBoxes.map((box) => box.value.trim().toUpperCase()).join('');
     }
 
-    function verifyCode(code) {
-      const normalized = String(code || '').trim().toUpperCase();
-      const targetUrl = ACCESS_CODE_MAP[normalized];
-      if (!targetUrl) {
-        pinError.textContent = 'Kode akses tidak ditemukan. Silakan periksa kembali.';
-        pinBoxesWrap.classList.remove('shake');
-        void pinBoxesWrap.offsetWidth;
-        pinBoxesWrap.classList.add('shake');
-        pinBoxes.forEach((b) => { b.value = ''; });
-        pinBoxes[0].focus();
-        return;
-      }
-      try {
-        localStorage.setItem(KEY_CODE, normalized);
-        localStorage.removeItem('easykasku_saved_pin');
-      } catch (e) {}
-      showLogoAndOpenApp(targetUrl, normalized);
-    }
-
-    trialSwitchBtn.addEventListener('click', () => {
-      showCodeScreen();
-    });
+    trialSwitchBtn.addEventListener('click', showCodeScreen);
 
     pinBoxes.forEach((box, idx) => {
       box.addEventListener('input', () => {
         const clean = box.value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
         box.value = clean.slice(-1);
         pinError.textContent = '';
-        if (box.value && idx < pinBoxes.length - 1) {
-          pinBoxes[idx + 1].focus();
-        }
+        if (box.value && idx < pinBoxes.length - 1) pinBoxes[idx + 1].focus();
         const fullCode = getEnteredCode();
-        if (fullCode.length === pinBoxes.length) {
-          verifyCode(fullCode);
-        }
+        if (fullCode.length === pinBoxes.length) verifyCode(fullCode);
       });
 
       box.addEventListener('keydown', (e) => {
-        if (e.key === 'Backspace' && !box.value && idx > 0) {
-          pinBoxes[idx - 1].focus();
-        }
+        if (e.key === 'Backspace' && !box.value && idx > 0) pinBoxes[idx - 1].focus();
       });
 
       box.addEventListener('paste', (e) => {
@@ -866,13 +866,11 @@
           .replace(/[^a-zA-Z0-9]/g, '')
           .toUpperCase()
           .slice(0, pinBoxes.length);
-        pasted.split('').forEach((ch, i) => {
-          if (pinBoxes[i]) pinBoxes[i].value = ch;
-        });
+        pasted.split('').forEach((ch, i) => { pinBoxes[i].value = ch; });
         if (pasted.length === pinBoxes.length) {
           verifyCode(pasted);
         } else if (pasted.length > 0) {
-          pinBoxes[Math.min(pasted.length, pinBoxes.length - 1)].focus();
+          pinBoxes[pasted.length].focus();
         }
       });
     });
@@ -893,9 +891,7 @@
 
     btnContinue.addEventListener('click', () => {
       if (!confirmCheckbox.checked) return;
-      try {
-        localStorage.setItem(KEY_ADDED, '1');
-      } catch (e) {}
+      try { localStorage.setItem(KEY_ADDED, '1'); } catch (e) {}
       showCodeScreen();
     });
 
@@ -906,28 +902,14 @@
       savedCode = (localStorage.getItem(KEY_CODE) || localStorage.getItem('easykasku_saved_pin') || '').toUpperCase();
     } catch (e) {}
 
-    // 1. Link aktivasi ?code=P7HFLL -> timpa kode lama & langsung buka
-    if (urlCode && ACCESS_CODE_MAP[urlCode]) {
-      try {
-        localStorage.setItem(KEY_ADDED, '1');
-        localStorage.setItem(KEY_CODE, urlCode);
-        localStorage.removeItem('easykasku_saved_pin');
-      } catch (e) {}
-      showLogoAndOpenApp(ACCESS_CODE_MAP[urlCode], urlCode);
-
-    // 2. Link ?ganti=1 -> langsung buka input kode (lewati onboarding)
+    if (urlCode) {
+      verifyCode(urlCode);
     } else if (forceChangeCode) {
       showCodeScreen();
-
-    // 3. Sudah pernah onboarding & punya kode tersimpan -> auto-redirect
-    } else if (alreadyAdded && savedCode && ACCESS_CODE_MAP[savedCode]) {
-      showLogoAndOpenApp(ACCESS_CODE_MAP[savedCode], savedCode);
-
-    // 4. Sudah onboarding tapi belum ada kode -> buka input kode
+    } else if (alreadyAdded && savedCode) {
+      verifyCode(savedCode);
     } else if (alreadyAdded) {
       showCodeScreen();
-
-    // 5. Pengunjung baru -> tampilkan onboarding Add to Home Screen
     } else {
       onboardingScreen.classList.add('active');
     }
