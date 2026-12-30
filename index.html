@@ -60,6 +60,37 @@
       background: #ffffff;
     }
 
+    /* Tombol Upgrade Full Version (hanya muncul saat mode Trial) */
+    #trial-switch-btn {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      z-index: 15;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(4, 120, 87, 0.25);
+      background: rgba(167, 243, 208, 0.95);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: var(--mint-text);
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(20, 20, 20, 0.08);
+      transition: transform 0.15s ease, background 0.2s ease;
+    }
+
+    #trial-switch-btn.visible {
+      display: inline-flex;
+    }
+
+    #trial-switch-btn:active {
+      transform: scale(0.96);
+    }
+
     /* Subtle top-ambient background */
     .soft-screen {
       background:
@@ -550,6 +581,11 @@
     allow="clipboard-read; clipboard-write"
   ></iframe>
 
+  <!-- Tombol Aktivasi Full Version (muncul khusus saat memakai kode trial CTTMDH) -->
+  <button type="button" id="trial-switch-btn" aria-label="Aktivasi Full Version">
+    <span>Sudah beli Full Version?</span>
+  </button>
+
   <!-- 1. Onboarding Material Card -->
   <section id="onboarding-screen" class="soft-screen" aria-label="Panduan Tambahkan ke Layar Utama">
     <div class="material-card">
@@ -607,7 +643,7 @@
   </section>
 
   <!-- 2. Kode Akses Bottom Sheet -->
-  <section id="pin-screen" aria-label="Masukkan Kode Akses">
+  <section id="pin-screen" aria-label="Aktivasi Full Version">
     <form class="pin-sheet" id="pin-form" autocomplete="off">
       <div class="sheet-handle" aria-hidden="true"></div>
       <img src="icon.PNG" alt="easyKasKu" class="pin-logo" />
@@ -657,10 +693,11 @@
       'CTTMDH': 'https://script.google.com/macros/s/AKfycbxMg2FLRj00WglXl5QpJC0RCzPn-xhshHBlqYsQeb0SUa8P4TBu2TkNj3yKbjtgNzrR/exec'
     };
 
+    const TRIAL_CODES = new Set(['CTTMDH']);
     const KEY_ADDED = 'easykasku_added_to_home';
     const KEY_CODE = 'easykasku_saved_code';
 
-    // Reset opsional lewat URL ?reset=1
+    // Parameter URL: ?reset=1, ?code=P7HFLL, ?ganti=1
     const params = new URLSearchParams(window.location.search);
     if (params.get('reset') === '1') {
       try {
@@ -671,7 +708,15 @@
       history.replaceState(null, '', window.location.pathname);
     }
 
+    const urlCode = (params.get('code') || '').trim().toUpperCase();
+    const forceChangeCode = params.get('ganti') === '1';
+
+    if (urlCode || forceChangeCode) {
+      history.replaceState(null, '', window.location.pathname);
+    }
+
     const appFrame = document.getElementById('app-frame');
+    const trialSwitchBtn = document.getElementById('trial-switch-btn');
     const onboardingScreen = document.getElementById('onboarding-screen');
     const pinScreen = document.getElementById('pin-screen');
     const logoScreen = document.getElementById('logo-screen');
@@ -701,19 +746,27 @@
     setTab(isIOS ? 'ios' : 'android');
     tabButtons.forEach((btn) => btn.addEventListener('click', () => setTab(btn.dataset.target)));
 
+    function syncTrialSwitchButton(code) {
+      const normalized = String(code || '').toUpperCase();
+      trialSwitchBtn.classList.toggle('visible', TRIAL_CODES.has(normalized));
+    }
+
     function showCodeScreen() {
+      trialSwitchBtn.classList.remove('visible');
       onboardingScreen.classList.remove('active');
       logoScreen.classList.remove('active');
       pinScreen.classList.add('active');
       pinError.textContent = '';
+      pinBoxes.forEach((b) => { b.value = ''; });
       setTimeout(() => pinBoxes[0].focus(), 200);
     }
 
-    function showLogoAndOpenApp(url) {
+    function showLogoAndOpenApp(url, code) {
       onboardingScreen.classList.remove('active');
       pinScreen.classList.remove('active');
       logoScreen.classList.add('active');
       logoScreen.classList.remove('hidden');
+      syncTrialSwitchButton(code);
 
       let done = false;
       function finishLogo() {
@@ -747,9 +800,14 @@
       }
       try {
         localStorage.setItem(KEY_CODE, normalized);
+        localStorage.removeItem('easykasku_saved_pin');
       } catch (e) {}
-      showLogoAndOpenApp(targetUrl);
+      showLogoAndOpenApp(targetUrl, normalized);
     }
+
+    trialSwitchBtn.addEventListener('click', () => {
+      showCodeScreen();
+    });
 
     pinBoxes.forEach((box, idx) => {
       box.addEventListener('input', () => {
@@ -818,10 +876,28 @@
       savedCode = (localStorage.getItem(KEY_CODE) || localStorage.getItem('easykasku_saved_pin') || '').toUpperCase();
     } catch (e) {}
 
-    if (alreadyAdded && savedCode && ACCESS_CODE_MAP[savedCode]) {
-      showLogoAndOpenApp(ACCESS_CODE_MAP[savedCode]);
+    // 1. Link aktivasi ?code=P7HFLL -> timpa kode lama & langsung buka
+    if (urlCode && ACCESS_CODE_MAP[urlCode]) {
+      try {
+        localStorage.setItem(KEY_ADDED, '1');
+        localStorage.setItem(KEY_CODE, urlCode);
+        localStorage.removeItem('easykasku_saved_pin');
+      } catch (e) {}
+      showLogoAndOpenApp(ACCESS_CODE_MAP[urlCode], urlCode);
+
+    // 2. Link ?ganti=1 -> langsung buka input kode (lewati onboarding)
+    } else if (forceChangeCode) {
+      showCodeScreen();
+
+    // 3. Sudah pernah onboarding & punya kode tersimpan -> auto-redirect
+    } else if (alreadyAdded && savedCode && ACCESS_CODE_MAP[savedCode]) {
+      showLogoAndOpenApp(ACCESS_CODE_MAP[savedCode], savedCode);
+
+    // 4. Sudah onboarding tapi belum ada kode -> buka input kode
     } else if (alreadyAdded) {
       showCodeScreen();
+
+    // 5. Pengunjung baru -> tampilkan onboarding Add to Home Screen
     } else {
       onboardingScreen.classList.add('active');
     }
