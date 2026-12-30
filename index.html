@@ -19,9 +19,9 @@
       --muted: #787878;
       --border: #e8e8e4;
       --ink-btn: #141414;
-      --mint-bg: #a7f3d0;
-      --mint-border: #34d399;
-      --mint-text: #047857;
+      --mint-bg: #141414;
+      --mint-border: #141414;
+      --mint-text: #ffffff;
       --glow-orange: rgba(251, 191, 114, 0.42);
       --glow-green: rgba(134, 239, 172, 0.42);
       --danger: #dc2626;
@@ -60,7 +60,7 @@
       background: #ffffff;
     }
 
-    /* Tombol Upgrade Full Version (hanya muncul saat mode Trial) */
+    /* Tombol Wavy Hitam: "Masukkan kode pribadi" (muncul khusus saat mode Trial) */
     #trial-switch-btn {
       position: fixed;
       top: 12px;
@@ -69,26 +69,57 @@
       display: none;
       align-items: center;
       gap: 6px;
-      padding: 7px 12px;
+      padding: 8px 14px;
       border-radius: 999px;
-      border: 1px solid rgba(4, 120, 87, 0.25);
-      background: rgba(167, 243, 208, 0.95);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      color: var(--mint-text);
-      font-size: 0.75rem;
+      border: 1px solid #141414;
+      background: #141414;
+      color: #ffffff;
+      font-size: 0.76rem;
       font-weight: 700;
       cursor: pointer;
-      box-shadow: 0 4px 12px rgba(20, 20, 20, 0.08);
-      transition: transform 0.15s ease, background 0.2s ease;
+      position: fixed;
+      isolation: isolate;
+      overflow: hidden;
+      box-shadow: 0 6px 16px rgba(20, 20, 20, 0.18);
+      transition: transform 0.15s ease, box-shadow 0.2s ease;
+      --ombak: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 40' preserveAspectRatio='none'%3E%3Cpath fill='%23ffffff' fill-opacity='.22' d='M0 20Q30 2 60 20T120 20V40H0Z'/%3E%3C/svg%3E");
+      --l1: 160px;
+      --t1: 72%;
+      --l2: 240px;
+      --t2: 52%;
     }
 
     #trial-switch-btn.visible {
       display: inline-flex;
     }
 
+    #trial-switch-btn::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      border-radius: inherit;
+      background:
+        var(--ombak) 0 100% / var(--l1) var(--t1) repeat-x,
+        var(--ombak) 0 100% / var(--l2) var(--t2) repeat-x;
+      animation: gelombang 7s linear infinite;
+    }
+
     #trial-switch-btn:active {
       transform: scale(0.96);
+    }
+
+    @keyframes gelombang {
+      to {
+        background-position: var(--l1) 100%, calc(-1 * var(--l2)) 100%;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #trial-switch-btn::after {
+        animation: none !important;
+      }
     }
 
     /* Subtle top-ambient background */
@@ -198,7 +229,7 @@
       width: 7px;
       height: 7px;
       border-radius: 999px;
-      background: #059669;
+      background: #ffffff;
       flex-shrink: 0;
     }
 
@@ -523,7 +554,7 @@
       height: 18px;
       border-radius: 5px;
       object-fit: cover;
-      border: 1px solid rgba(4, 120, 87, 0.25);
+      border: 1px solid rgba(255, 255, 255, 0.25);
       flex-shrink: 0;
     }
 
@@ -581,9 +612,9 @@
     allow="clipboard-read; clipboard-write"
   ></iframe>
 
-  <!-- Tombol Aktivasi Full Version (muncul khusus saat memakai kode trial CTTMDH) -->
-  <button type="button" id="trial-switch-btn" aria-label="Aktivasi Full Version">
-    <span>Sudah beli Full Version?</span>
+  <!-- Tombol Wavy Hitam (muncul khusus saat memakai kode trial CTTMDH) -->
+  <button type="button" id="trial-switch-btn" aria-label="Masukkan kode pribadi">
+    <span>Masukkan kode pribadi</span>
   </button>
 
   <!-- 1. Onboarding Material Card -->
@@ -643,11 +674,11 @@
   </section>
 
   <!-- 2. Kode Akses Bottom Sheet -->
-  <section id="pin-screen" aria-label="Aktivasi Full Version">
+  <section id="pin-screen" aria-label="Masukkan Kode Pribadi">
     <form class="pin-sheet" id="pin-form" autocomplete="off">
       <div class="sheet-handle" aria-hidden="true"></div>
       <img src="icon.PNG" alt="easyKasKu" class="pin-logo" />
-      <h2 class="pin-title">Masukkan Kode Akses</h2>
+      <h2 class="pin-title">Masukkan Kode Pribadi</h2>
       <p class="pin-subtitle">6 karakter untuk membuka buku kas easyKasKu</p>
 
       <div class="pin-glow-wrap">
