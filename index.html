@@ -580,12 +580,11 @@
     }
 
     .splash-logo {
-      width: 72px;
-      height: 72px;
-      clip-path: inset(4%);
-      border-radius: 0;
-      object-fit: contain;
-      border: 0;
+      width: 96px;
+      height: 96px;
+      border-radius: 24px;
+      object-fit: cover;
+      border: 2px solid #141414;
       background: #ffffff;
       animation: logoPop 0.45s cubic-bezier(0.22, 1, 0.36, 1);
     }
@@ -600,7 +599,6 @@
         transform: scale(1);
       }
     }
-      #logo-screen { padding-bottom: 20vh; }
   </style>
 </head>
 <body>
@@ -763,7 +761,7 @@
             interim += piece;
           }
         }
-        transcript.value = (finalTranscript + interim).trim();
+        transcript.value = pisahItem((finalTranscript + interim).trim());
       };
 
       recognition.onerror = (event) => {
@@ -793,6 +791,11 @@
       recText.textContent = "Tidak didukung";
       helperNote.textContent = "Browser ini tidak mendukung Web Speech API; teks tetap bisa diketik/ditempel manual.";
       toggleRecBtn.disabled = true;
+    }
+
+    // Pisahkan setiap item setelah kata penanda nominal (K, ribu, juta, M, Million)
+    function pisahItem(teks) {
+      return teks.replace(/\b(k|ribu|juta|m|million)\b\s*/gi, (_, kata) => kata + "\n");
     }
 
     function startRecording() {
@@ -1289,7 +1292,6 @@
   /* Semua ambience berganti warna */
   @property --glow-orange { syntax: '<color>'; inherits: true; initial-value: rgba(253,190,160,.75); }
   @property --glow-green  { syntax: '<color>'; inherits: true; initial-value: rgba(170,232,192,.75); }
-  :root { animation: warna-ambience 12s linear infinite; }
   @keyframes warna-ambience {
     0%, 100% { --glow-orange: rgba(253,190,160,.75);  --glow-green: rgba(170,232,192,.75); }
     20%      { --glow-orange: rgba(249,194,221,.75); --glow-green: rgba(253,230,163,.75); }
@@ -1322,7 +1324,6 @@
     60%      { --teks-ambience: #1e3a8a; }
     80%      { --teks-ambience: #134e4a; }
   }
-  :root { animation: warna-teks 12s linear infinite; }
   #trial-switch-btn { color: var(--teks-ambience); }
   @media (prefers-reduced-motion: reduce) { :root { animation: none; } }
 </style>
@@ -1372,6 +1373,15 @@
   @media (prefers-reduced-motion: reduce) {
     .btn-primary::after, .pin-link::after { animation: none; }
     .pin-link { animation: none; }
+  }
+</style>
+<style>
+  /* Ikon tampil utuh: tanpa background dan tanpa bingkai */
+  .brand-logo, .pin-logo, .splash-logo {
+    border: 0 !important;
+    background: transparent !important;
+    border-radius: 0 !important;
+    object-fit: contain !important;
   }
 </style>
 </body>
