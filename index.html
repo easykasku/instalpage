@@ -1399,6 +1399,13 @@
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const kotak = document.getElementById('rekam');
   const layar = kotak.querySelector('.teks');
+  let tunggu = null;
+  // ketukan langsung di halaman ini: iPhone lebih mau merekam lewat ketukan
+  layar.addEventListener('click', () => {
+    if ((final + sementara).trim()) return;
+    tutup(false);
+    mulai();
+  });
   let rec = null, tujuan = null, asal = '', final = '', sementara = '';
   const balas = (pesan) => { if (tujuan) tujuan.postMessage(pesan, asal); };
 
@@ -1429,8 +1436,13 @@
     let simpan = '';
     rec = new SR();
     rec.lang = 'id-ID';
-    rec.continuous = true;
+    rec.continuous = !/iPad|iPhone|iPod/.test(navigator.userAgent);
     rec.interimResults = true;
+    clearTimeout(tunggu);
+    const ini = rec;
+    tunggu = setTimeout(() => {
+      if (rec === ini && !(final + sementara).trim()) layar.textContent = 'Tidak ada teks? Ketuk di sini untuk mulai ulang.';
+    }, 4000);
     rec.onresult = (e) => {
       let tetap = '';
       sementara = '';
