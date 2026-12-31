@@ -1379,6 +1379,7 @@
 <style>
   #rekam { position: fixed; left: 50%; bottom: 88px; transform: translateX(-50%); z-index: 50; display: flex; align-items: center; gap: 16px; padding: 10px 10px 10px 22px; border-radius: 999px; background: #141414; box-shadow: 0 10px 28px rgba(0,0,0,.28); }
   #rekam[hidden] { display: none; }
+  #rekam .teks { position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); width: max-content; max-width: 80vw; padding: 6px 12px; border-radius: 12px; background: #fff; color: #141414; font-size: 13px; box-shadow: 0 4px 14px rgba(0,0,0,.2); }
   #rekam .gelombang { display: flex; align-items: center; gap: 4px; height: 32px; cursor: pointer; }
   #rekam i { width: 4px; height: 8px; border-radius: 4px; background: #fff; animation: naik .9s ease-in-out infinite; }
   #rekam i:nth-child(2n) { animation-delay: -.3s; }
@@ -1387,6 +1388,7 @@
   #rekam button { width: 44px; height: 44px; border: 0; border-radius: 50%; background: #fff; color: #141414; display: grid; place-items: center; cursor: pointer; }
 </style>
 <div id="rekam" hidden>
+  <div class="teks" aria-live="polite"></div>
   <div class="gelombang" title="Ketuk untuk batal"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
   <button type="button" aria-label="Kirim">
     <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M3 20.5 21 12 3 3.500v6.6l11 1.900-11 1.900z"/></svg>
@@ -1396,19 +1398,28 @@
 (function () {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const kotak = document.getElementById('rekam');
+  const layar = kotak.querySelector('.teks');
   let rec = null, tujuan = null, asal = '', final = '', sementara = '';
   const balas = (pesan) => { if (tujuan) tujuan.postMessage(pesan, asal); };
 
   function tutup(kirim) {
     if (!rec) return;
+    if (kirim && !(final + sementara).trim()) { layar.textContent = 'Belum ada suara yang tertangkap. Bicara lagi, atau ketuk gelombang untuk batal.'; return; }
     const r = rec; rec = null;
     kotak.hidden = true;
-    r.onend = () => {
+    let beres = false;
+    r.onerror = null;
+    const akhiri = () => {
+      if (beres) return;
+      beres = true;
+      r.onend = r.onresult = null;
+      try { r.abort(); } catch (_) {}
       const teks = (final + ' ' + sementara).replace(/\s+/g, ' ').trim();
       if (kirim && teks) balas({ type: 'easykasku-voice-result', transcript: teks });
       balas({ type: 'easykasku-voice-state', listening: false });
     };
-    if (kirim) r.stop(); else r.abort();
+    r.onend = akhiri;
+    if (kirim) { r.stop(); setTimeout(akhiri, 1500); } else akhiri();
   }
 
   function mulai() {
@@ -1425,15 +1436,17 @@
       sementara = '';
       for (const h of e.results) { if (h.isFinal) tetap += h[0].transcript + ' '; else sementara += h[0].transcript; }
       final = simpan + tetap;
+      layar.textContent = (final + sementara).trim();
     };
     rec.onerror = (e) => {
-      if (e.error === 'no-speech') return;
+      if (e.error === 'no-speech') { layar.textContent = 'Tidak terdengar suara.'; return; }
       balas({ type: 'easykasku-voice-error', error: e.error });
       tutup(false);
     };
     rec.onend = () => { if (rec) { simpan = final; try { rec.start(); } catch (_) { tutup(true); } } };
     try {
       rec.start();
+      layar.textContent = 'Silakan bicara...';
       kotak.hidden = false;
       balas({ type: 'easykasku-voice-state', listening: true });
     } catch (e) {
@@ -1447,7 +1460,8 @@
     const jenis = e.data && e.data.type;
     if (jenis !== 'easykasku-voice-start' && jenis !== 'easykasku-voice-stop') return;
     tujuan = e.source; asal = e.origin;
-    if (jenis === 'easykasku-voice-start') mulai(); else tutup(true);
+    // "stop" saat tidak sedang merekam berarti status aplikasi tertinggal: mulai baru
+    if (jenis === 'easykasku-voice-stop' && rec) tutup(true); else { tutup(false); mulai(); }
   });
   kotak.querySelector('button').addEventListener('click', () => tutup(true));
   kotak.querySelector('.gelombang').addEventListener('click', () => tutup(false));
