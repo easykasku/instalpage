@@ -9,6 +9,9 @@
   <meta name="apple-mobile-web-app-title" content="easyKasKu" />
   <link rel="icon" type="image/png" href="https://easykasku.github.io/instalpage/icon.PNG" />
   <link rel="apple-touch-icon" href="https://easykasku.github.io/instalpage/icon.PNG" />
+  <link rel="preconnect" href="https://script.google.com" crossorigin />
+  <link rel="preconnect" href="https://easykasku.github.io" crossorigin />
+  <link rel="preload" as="image" href="https://easykasku.github.io/instalpage/icon.PNG" />
   <title>easyKasKu</title>
   <style>
     :root {
@@ -980,6 +983,8 @@
 
     const KEY_ADDED = 'easykasku_added_to_home';
     const KEY_CODE = 'easykasku_saved_code';
+    const KEY_URL = 'easykasku_saved_url';
+    const KEY_TRIAL = 'easykasku_saved_trial';
     let sedangCek = false;
 
     // Parameter URL: ?reset=1, ?code=XXXXXX, ?ganti=1
@@ -988,6 +993,8 @@
       try {
         localStorage.removeItem(KEY_ADDED);
         localStorage.removeItem(KEY_CODE);
+        localStorage.removeItem(KEY_URL);
+        localStorage.removeItem(KEY_TRIAL);
         localStorage.removeItem('easykasku_saved_pin');
       } catch (e) {}
       history.replaceState(null, '', window.location.pathname);
@@ -1056,12 +1063,12 @@
       function finishLogo() {
         if (done) return;
         done = true;
-        setTimeout(() => logoScreen.classList.add('hidden'), 250);
+        setTimeout(() => logoScreen.classList.add('hidden'), 150);
       }
 
       appFrame.addEventListener('load', finishLogo, { once: true });
       appFrame.src = url;
-      setTimeout(finishLogo, 5000);
+      setTimeout(finishLogo, 600);
     }
 
     function tampilkanGagal(pesan) {
@@ -1088,11 +1095,42 @@
         try {
           localStorage.setItem(KEY_ADDED, '1');
           localStorage.setItem(KEY_CODE, normalized);
+          localStorage.setItem(KEY_URL, data.url);
+          localStorage.setItem(KEY_TRIAL, data.trial ? '1' : '0');
           localStorage.removeItem('easykasku_saved_pin');
         } catch (e) {}
         openApp(data.url, data.trial);
       } catch (e) {
         tampilkanGagal('Tidak bisa terhubung. Periksa internet lalu coba lagi.');
+      } finally {
+        sedangCek = false;
+      }
+    }
+
+    // Verifikasi ulang di latar belakang saat aplikasi sudah terbuka dari cache
+    async function verifikasiLatar(code) {
+      if (sedangCek) return;
+      sedangCek = true;
+      try {
+        const res = await fetch(GERBANG_URL, { method: 'POST', body: code });
+        const data = await res.json();
+        if (!data.ok) {
+          try {
+            localStorage.removeItem(KEY_URL);
+            localStorage.removeItem(KEY_TRIAL);
+            localStorage.removeItem(KEY_CODE);
+          } catch (e) {}
+          appFrame.src = 'about:blank';
+          trialSwitchBtn.classList.remove('visible');
+          tampilkanGagal(data.pesan);
+          return;
+        }
+        try {
+          localStorage.setItem(KEY_URL, data.url);
+          localStorage.setItem(KEY_TRIAL, data.trial ? '1' : '0');
+        } catch (e) {}
+      } catch (e) {
+        // Tidak ada koneksi: tetap pakai data yang tersimpan
       } finally {
         sedangCek = false;
       }
@@ -1166,7 +1204,18 @@
     } else if (forceChangeCode) {
       showCodeScreen();
     } else if (alreadyAdded && savedCode) {
-      verifyCode(savedCode);
+      let cachedUrl = '';
+      let cachedTrial = false;
+      try {
+        cachedUrl = localStorage.getItem(KEY_URL) || '';
+        cachedTrial = localStorage.getItem(KEY_TRIAL) === '1';
+      } catch (e) {}
+      if (cachedUrl) {
+        openApp(cachedUrl, cachedTrial);
+        verifikasiLatar(savedCode);
+      } else {
+        verifyCode(savedCode);
+      }
     } else if (alreadyAdded) {
       showCodeScreen();
     } else {
