@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#fbfbf9" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="easyKasKu" />
+  <link rel="icon" type="image/png" href="https://easykasku.github.io/instalpage/icon.PNG" />
+  <link rel="apple-touch-icon" href="https://easykasku.github.io/instalpage/icon.PNG" />
+  <title>easyKasKu</title>
+  
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+
+<div id="voice-root">
+  <button id="voice-open" class="voice-open" type="button" aria-label="Buka voice chatbox">🎙</button>
+
+  <div id="floatBox" class="float-chatbox" hidden>
+    <div class="float-header">
+      <span class="title-group">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+          <path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm5-3a1 1 0 1 0-2 0 3 3 0 1 1-6 0 1 1 0 1 0-2 0 5 5 0 0 0 4 4.9V20H9a1 1 0 1 0 0 2h6a1 1 0 1 0 0-2h-2v-3.1A5 5 0 0 0 17 12z" />
+        </svg>
+        <span>Voice Chatbox</span>
+      </span>
+      <span class="header-right">
+        <span class="rec-indicator">
+          <span class="rec-dot"></span>
+          <span id="recText">Siap</span>
+        </span>
+        <button id="voice-close" class="voice-close" type="button" aria-label="Tutup">×</button>
+      </span>
+    </div>
+
+    <div class="float-body">
+      <textarea
+        id="transcript"
+        placeholder="Klik Mulai Rekam, bicaralah, lalu klik Kirim..."
+      ></textarea>
+      <div id="helperNote" class="helper-note">Bahasa: id-ID</div>
+    </div>
+
+    <div class="float-footer">
+      <button id="toggleRecBtn" class="btn-rec" type="button">Mulai Rekam</button>
+      <button id="sendResultBtn" class="btn-send" type="button">Kirim</button>
+    </div>
+  </div>
+</div>
+
+<script src="voice.js"></script>
+
+  <!-- Iframe Aplikasi easyKasKu -->
+  <iframe
+    id="app-frame"
+    title="easyKasKu"
+    allow="clipboard-read; clipboard-write"
+  ></iframe>
+
+  <!-- Tombol Wavy Hitam (muncul khusus saat memakai kode trial CTTMDH) -->
+  <button type="button" id="trial-switch-btn" aria-label="Masukkan kode pribadi">
+    <span>🔐 Masukkan kode pribadi</span>
+  </button>
+
+  <!-- 1. Onboarding Material Card -->
+  <section id="onboarding-screen" class="soft-screen" aria-label="Panduan Tambahkan ke Layar Utama">
+    <div class="material-card">
+      <div class="card-header">
+        <div class="brand">
+          <img src="https://easykasku.github.io/instalpage/icon.PNG" alt="easyKasKu" class="brand-logo" />
+          <div class="brand-text">
+            <span class="brand-name">easyKasKu</span>
+            <span class="brand-sub">Catatan Keuangan</span>
+          </div>
+        </div>
+        <div class="status-pill">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span>Siap dipakai</span>
+        </div>
+      </div>
+
+      <h1 class="card-title">Tambahkan ke Layar Utama</h1>
+      <p class="card-desc">
+        Agar lebih cepat dibuka seperti aplikasi dan tidak perlu mencari link lagi, simpan bookmark atau tambahkan <strong>easyKasKu</strong> ke Home Screen ponselmu.
+      </p>
+
+      <div class="platform-tabs" role="tablist" aria-label="Pilih perangkat">
+        <button type="button" class="tab-btn active" data-target="android" role="tab" aria-selected="true">Android</button>
+        <button type="button" class="tab-btn" data-target="ios" role="tab" aria-selected="false">iOS (iPhone)</button>
+      </div>
+
+      <div id="guide-android" class="guide-panel active" role="tabpanel">
+        <ol class="steps">
+          <li><span class="step-num">1</span><span>Buka halaman ini di browser <strong>Chrome</strong>.</span></li>
+          <li><span class="step-num">2</span><span>Ketuk ikon <strong>titik tiga (⋮)</strong> di pojok kanan atas.</span></li>
+          <li><span class="step-num">3</span><span>Pilih <strong>Tambahkan ke layar utama</strong> (<em>Add to Home screen</em>) atau ikon bintang untuk <strong>Bookmark</strong>.</span></li>
+          <li><span class="step-num">4</span><span>Ketuk <strong>Tambahkan</strong> untuk konfirmasi.</span></li>
+        </ol>
+      </div>
+
+      <div id="guide-ios" class="guide-panel" role="tabpanel">
+        <ol class="steps">
+          <li><span class="step-num">1</span><span>Buka halaman ini di browser <strong>Safari</strong>.</span></li>
+          <li><span class="step-num">2</span><span>Ketuk ikon <strong>Bagikan (Share)</strong> — kotak dengan panah ke atas di bagian bawah layar.</span></li>
+          <li><span class="step-num">3</span><span>Gulir ke bawah lalu pilih <strong>Tambahkan ke Layar Utama</strong> (<em>Add to Home Screen</em>) atau <strong>Tambah Penanda</strong>.</span></li>
+          <li><span class="step-num">4</span><span>Ketuk <strong>Tambah</strong> di pojok kanan atas.</span></li>
+        </ol>
+      </div>
+
+      <label class="confirm-row" for="confirm-added">
+        <input type="checkbox" id="confirm-added" />
+        <span>Saya sudah menambahkan ke Home Screen / Bookmark</span>
+      </label>
+
+      <button type="button" id="btn-continue" class="btn-primary" disabled>
+        Lanjut
+      </button>
+    </div>
+  </section>
+
+  <!-- 2. Kode Akses Bottom Sheet -->
+  <section id="pin-screen" aria-label="Masukkan Kode Pribadi">
+    <form class="pin-sheet" id="pin-form" autocomplete="off">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <img src="https://easykasku.github.io/instalpage/icon.PNG" alt="easyKasKu" class="pin-logo" />
+      <h2 class="pin-title">Masukkan Kode Pribadi</h2>
+      <p class="pin-subtitle">6 karakter untuk membuka buku kas easyKasKu</p>
+
+      <div class="pin-glow-wrap">
+        <div class="pin-boxes" id="pin-boxes">
+          <input type="text" autocapitalize="characters" maxlength="1" class="pin-box" aria-label="Karakter 1" />
+          <input type="text" autocapitalize="characters" maxlength="1" class="pin-box" aria-label="Karakter 2" />
+          <input type="text" autocapitalize="characters" maxlength="1" class="pin-box" aria-label="Karakter 3" />
+          <input type="text" autocapitalize="characters" maxlength="1" class="pin-box" aria-label="Karakter 4" />
+          <input type="text" autocapitalize="characters" maxlength="1" class="pin-box" aria-label="Karakter 5" />
+          <input type="text" autocapitalize="characters" maxlength="1" class="pin-box" aria-label="Karakter 6" />
+        </div>
+      </div>
+
+      <div id="pin-error" class="pin-error" role="alert"></div>
+
+      <button type="submit" id="pin-submit" class="btn-primary">Masuk</button>
+
+      <div class="pin-footer">
+        <span>Tidak memiliki kode akses?</span>
+        <a
+          class="pin-link"
+          href="https://script.google.com/macros/s/AKfycbwVDqJxllGOH8E29WmnFQQIlE_CK9dRD8vyAQ71o5P28LYLCy2ZlWui5cZjxY5eGsoDhw/exec"
+          target="_blank"
+          rel="noopener"
+        >
+          <span>🔑 Dapatkan kode akses sekarang</span>
+        </a>
+      </div>
+    </form>
+  </section>
+
+  <!-- 3. Tampilan Logo Saja (Tanpa Ambient/Spinner) -->
+  <section id="logo-screen" aria-label="easyKasKu">
+    <img src="https://easykasku.github.io/instalpage/icon.PNG" alt="easyKasKu" class="splash-logo" />
+  </section>
+
+  <script src="app.js"></script>
+
+
+
+
+
+
+
+<!-- Perekam suara easyKasKu: tempel tepat di atas </body> -->
+
+<div id="rekam" hidden>
+  <div class="teks" aria-live="polite"></div>
+  <div class="gelombang" ><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <button type="button" aria-label="Kirim">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M3 20.5 21 12 3 3.500v6.6l11 1.900-11 1.900z"/></svg>
+  </button>
+</div>
+<div id="tirai"></div>
+<script src="rekam.js"></script>
+</body>
+</html>
