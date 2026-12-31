@@ -605,268 +605,6 @@
   </style>
 </head>
 <body>
-<style>
-  /* Voice chatbox (disisipkan). Semua selector dibatasi di #voice-root agar tidak mengganggu aplikasi. */
-  #voice-root .voice-open {
-    position: fixed; right: 12px; bottom: 12px; z-index: 40;
-    width: 48px; height: 48px; border-radius: 999px;
-    border: 1px solid #141414; background: #141414; color: #ffffff;
-    font-size: 20px; cursor: pointer;
-    box-shadow: 0 6px 16px rgba(20, 20, 20, 0.18);
-  }
-  #voice-root .float-chatbox {
-    position: fixed; right: 12px; bottom: 70px; z-index: 41;
-    width: min(360px, calc(100vw - 24px));
-    display: flex; flex-direction: column;
-    background: #ffffff; border: 1px solid #e5e7eb; border-radius: 16px;
-    overflow: hidden; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    color: #111827;
-  }
-  #voice-root .float-chatbox[hidden] { display: none; }
-  #voice-root .float-header {
-    display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    padding: 10px 14px; background: #fafafa; border-bottom: 1px solid #e5e7eb;
-    font-size: 13px; font-weight: 600;
-  }
-  #voice-root .title-group { display: inline-flex; align-items: center; gap: 8px; }
-  #voice-root .header-right { display: inline-flex; align-items: center; gap: 10px; }
-  #voice-root .rec-indicator {
-    display: inline-flex; align-items: center; gap: 6px;
-    font-size: 12px; font-weight: 500; color: #6b7280;
-  }
-  #voice-root .rec-dot {
-    width: 8px; height: 8px; border-radius: 999px; background: #9ca3af; flex-shrink: 0;
-  }
-  #voice-root .float-chatbox.is-recording .rec-indicator { color: #111827; }
-  #voice-root .float-chatbox.is-recording .rec-dot {
-    background: #ef4444; animation: voicePulse 1s infinite;
-  }
-  @keyframes voicePulse {
-    0%, 100% { opacity: 1; transform: scale(1); }
-    50% { opacity: 0.35; transform: scale(0.8); }
-  }
-  #voice-root .voice-close {
-    border: 0; background: transparent; color: #6b7280;
-    font-size: 18px; line-height: 1; cursor: pointer; padding: 2px 4px;
-  }
-  #voice-root .float-body {
-    padding: 12px; background: #fafafa; display: flex; flex-direction: column; gap: 8px;
-  }
-  #voice-root textarea {
-    width: 100%; min-height: 104px; resize: none;
-    padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 12px;
-    background: #ffffff; color: #111827;
-    font-family: inherit; font-size: 14px; line-height: 1.45; outline: none;
-  }
-  #voice-root textarea:focus { border-color: #111827; }
-  #voice-root .float-footer {
-    display: flex; align-items: center; gap: 8px;
-    padding: 10px 12px; background: #ffffff; border-top: 1px solid #e5e7eb;
-  }
-  #voice-root .btn-rec {
-    flex: 1; padding: 10px 12px; border: 1px solid #111827; border-radius: 10px;
-    background: #ffffff; color: #111827; font-size: 13px; font-weight: 600; cursor: pointer;
-    transition: background-color 0.15s ease, color 0.15s ease;
-  }
-  #voice-root .btn-rec:hover:not(:disabled) { background: #f3f4f6; }
-  #voice-root .float-chatbox.is-recording .btn-rec { background: #111827; color: #ffffff; }
-  #voice-root .btn-rec:disabled { opacity: 0.55; cursor: not-allowed; }
-  #voice-root .btn-send {
-    padding: 10px 16px; border: none; border-radius: 10px;
-    background: #111827; color: #ffffff; font-size: 13px; font-weight: 600; cursor: pointer;
-  }
-  #voice-root .btn-send:hover { background: #1f2937; }
-  #voice-root .helper-note { font-size: 11px; color: #6b7280; min-height: 16px; }
-</style>
-
-<div id="voice-root">
-  <button id="voice-open" class="voice-open" type="button" aria-label="Buka voice chatbox">🎙</button>
-
-  <div id="floatBox" class="float-chatbox" hidden>
-    <div class="float-header">
-      <span class="title-group">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
-          <path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm5-3a1 1 0 1 0-2 0 3 3 0 1 1-6 0 1 1 0 1 0-2 0 5 5 0 0 0 4 4.9V20H9a1 1 0 1 0 0 2h6a1 1 0 1 0 0-2h-2v-3.1A5 5 0 0 0 17 12z" />
-        </svg>
-        <span>Voice Chatbox</span>
-      </span>
-      <span class="header-right">
-        <span class="rec-indicator">
-          <span class="rec-dot"></span>
-          <span id="recText">Siap</span>
-        </span>
-        <button id="voice-close" class="voice-close" type="button" aria-label="Tutup">×</button>
-      </span>
-    </div>
-
-    <div class="float-body">
-      <textarea
-        id="transcript"
-        placeholder="Klik Mulai Rekam, bicaralah, lalu klik Kirim..."
-      ></textarea>
-      <div id="helperNote" class="helper-note">Bahasa: id-ID</div>
-    </div>
-
-    <div class="float-footer">
-      <button id="toggleRecBtn" class="btn-rec" type="button">Mulai Rekam</button>
-      <button id="sendResultBtn" class="btn-send" type="button">Kirim</button>
-    </div>
-  </div>
-</div>
-
-<script>
-  (function () {
-    // Aktif hanya jika URL memakai ?voice=1. Dicek sebelum script aplikasi menghapus query string.
-    const root = document.getElementById("voice-root");
-    if (new URLSearchParams(window.location.search).get("voice") !== "1") {
-      root.remove();
-      return;
-    }
-
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-
-    const openBtn = document.getElementById("voice-open");
-    const closeBtn = document.getElementById("voice-close");
-    const floatBox = document.getElementById("floatBox");
-    const recText = document.getElementById("recText");
-    const helperNote = document.getElementById("helperNote");
-    const transcript = document.getElementById("transcript");
-    const toggleRecBtn = document.getElementById("toggleRecBtn");
-    const sendResultBtn = document.getElementById("sendResultBtn");
-
-    let recognition = null;
-    let isRecording = false;
-    let finalTranscript = "";
-    let manualStop = false;
-
-    openBtn.addEventListener("click", () => { floatBox.hidden = !floatBox.hidden; });
-    closeBtn.addEventListener("click", () => { stopRecording(); floatBox.hidden = true; });
-
-    function syncBaseFromTextarea() {
-      const current = transcript.value.trim();
-      finalTranscript = current ? current + " " : "";
-    }
-
-    if (SpeechRecognition) {
-      recognition = new SpeechRecognition();
-      recognition.lang = "id-ID";
-      recognition.continuous = true;
-      recognition.interimResults = true;
-
-      recognition.onresult = (event) => {
-        let interim = "";
-        for (let i = event.resultIndex; i < event.results.length; i++) {
-          const piece = event.results[i][0].transcript;
-          if (event.results[i].isFinal) {
-            finalTranscript += piece + " ";
-          } else {
-            interim += piece;
-          }
-        }
-        transcript.value = pisahItem((finalTranscript + interim).trim());
-      };
-
-      recognition.onerror = (event) => {
-        manualStop = true;
-        isRecording = false;
-        floatBox.classList.remove("is-recording");
-        toggleRecBtn.textContent = "Mulai Rekam";
-        recText.textContent = "Error";
-        helperNote.textContent = "Kendala mikrofon/speech: " + event.error;
-      };
-
-      recognition.onend = () => {
-        if (isRecording && !manualStop) {
-          try {
-            recognition.start();
-            return;
-          } catch (_) {}
-        }
-        isRecording = false;
-        floatBox.classList.remove("is-recording");
-        toggleRecBtn.textContent = "Mulai Rekam";
-        if (recText.textContent === "Merekam...") {
-          recText.textContent = "Selesai";
-        }
-      };
-    } else {
-      recText.textContent = "Tidak didukung";
-      helperNote.textContent = "Browser ini tidak mendukung Web Speech API; teks tetap bisa diketik/ditempel manual.";
-      toggleRecBtn.disabled = true;
-    }
-
-    // Pisahkan setiap item setelah kata penanda nominal (K, ribu, juta, M, Million)
-    function pisahItem(teks) {
-      return teks.replace(/\b(k|ribu|juta|m|million)\b\s*/gi, (_, kata) => kata + "\n");
-    }
-
-    function startRecording() {
-      if (!recognition || isRecording) return;
-      syncBaseFromTextarea();
-      manualStop = false;
-      isRecording = true;
-      floatBox.classList.add("is-recording");
-      toggleRecBtn.textContent = "Selesai";
-      recText.textContent = "Merekam...";
-      helperNote.textContent = "Sedang mendengarkan...";
-      try {
-        recognition.start();
-      } catch (err) {
-        isRecording = false;
-        floatBox.classList.remove("is-recording");
-        toggleRecBtn.textContent = "Mulai Rekam";
-        recText.textContent = "Gagal mulai";
-        helperNote.textContent = err.message || "Tidak bisa memulai perekaman.";
-      }
-    }
-
-    function stopRecording() {
-      if (!recognition) return;
-      manualStop = true;
-      isRecording = false;
-      floatBox.classList.remove("is-recording");
-      toggleRecBtn.textContent = "Mulai Rekam";
-      recText.textContent = "Selesai";
-      helperNote.textContent = "Siap dikirim ke chatbox.";
-      try {
-        recognition.stop();
-      } catch (_) {}
-    }
-
-    toggleRecBtn.addEventListener("click", () => {
-      if (isRecording) stopRecording();
-      else startRecording();
-    });
-
-    sendResultBtn.addEventListener("click", async () => {
-      stopRecording();
-      const text = transcript.value.trim();
-      if (!text) {
-        recText.textContent = "Kosong";
-        helperNote.textContent = "Belum ada teks untuk dikirim.";
-        return;
-      }
-
-      if (window.opener && !window.opener.closed) {
-        window.opener.postMessage({ type: "VOICE_RESULT", text }, "*");
-        recText.textContent = "Terkirim";
-        helperNote.textContent = "Mengirim hasil ke chatbox Apps Script...";
-        return;
-      }
-
-      try {
-        await navigator.clipboard.writeText(text);
-        recText.textContent = "Disalin";
-        helperNote.textContent = "Jendela Apps Script tidak terdeteksi; teks disalin ke clipboard.";
-      } catch (_) {
-        recText.textContent = "Opener hilang";
-        helperNote.textContent = "Salin teks secara manual lalu tempel di chatbox.";
-      }
-    });
-  })();
-</script>
-
   <!-- Iframe Aplikasi easyKasKu -->
   <iframe
     id="app-frame"
@@ -1433,5 +1171,119 @@
     object-fit: contain !important;
   }
 </style>
+<!-- Perekam suara easyKasKu: tempel tepat di atas </body> -->
+<style>
+  #rekam { position: fixed; left: 50%; bottom: 88px; transform: translateX(-50%); z-index: 50; display: flex; align-items: center; gap: 16px; padding: 10px 10px 10px 22px; border-radius: 999px; background: #141414; box-shadow: 0 10px 28px rgba(0,0,0,.28); }
+  #rekam[hidden] { display: none; }
+  #tirai { position: fixed; inset: 0; z-index: 49; cursor: pointer; }
+  #rekam[hidden] + #tirai { display: none; }
+  #rekam .teks { position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); width: max-content; max-width: 80vw; padding: 6px 12px; border-radius: 12px; background: #fff; color: #141414; font-size: 13px; box-shadow: 0 4px 14px rgba(0,0,0,.2); }
+  #rekam .gelombang { display: flex; align-items: center; gap: 4px; height: 32px; cursor: pointer; }
+  #rekam i { width: 4px; height: 8px; border-radius: 4px; background: #fff; animation: naik .9s ease-in-out infinite; }
+  #rekam i:nth-child(2n) { animation-delay: -.3s; }
+  #rekam i:nth-child(3n) { animation-delay: -.6s; }
+  @keyframes naik { 50% { height: 30px; } }
+  #rekam button { width: 44px; height: 44px; border: 0; border-radius: 50%; background: #fff; color: #141414; display: grid; place-items: center; cursor: pointer; }
+</style>
+<div id="rekam" hidden>
+  <div class="teks" aria-live="polite"></div>
+  <div class="gelombang" ><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <button type="button" aria-label="Kirim">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M3 20.5 21 12 3 3.500v6.6l11 1.900-11 1.900z"/></svg>
+  </button>
+</div>
+<div id="tirai"></div>
+<script>
+(function () {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const kotak = document.getElementById('rekam');
+  const layar = kotak.querySelector('.teks');
+  let tunggu = null;
+  let rec = null, tujuan = null, asal = '', final = '', sementara = '';
+  const balas = (pesan) => { if (tujuan) tujuan.postMessage(pesan, asal); };
+
+  // pisahkan tiap item dengan koma: sesudah nominal (k, rb, ribu, juta, angka ribuan)
+  function pisahItem(teks) {
+    const satuan = '(?:k|rb|ribu(?:an)?|jt|juta|seribu|sejuta)';
+    const nominal = '(?:\\d+(?:[.,]\\d+)?\\s?' + satuan + '|\\d{1,3}(?:\\.\\d{3})+|\\d{4,}(?!\\s?' + satuan + ')|' + satuan.replace('k|', '') + ')';
+    const pola = new RegExp('(\\b' + nominal + '\\b(?:\\s(?:setengah|rupiah))?)' +
+      // jangan pisah bila nominal masih berlanjut (1 juta 200 ribu) atau sisanya hanya keterangan waktu
+      '(?!\\s*$|\\s(?:\\d+(?:[.,]\\d+)?\\s?' + satuan + '|\\d+\\sratus|(?:[a-z]+\\s)?(?:ratus|puluh|belas)\\b|(?:setengah|rupiah)\\b|(?:tadi|kemarin|kemaren)(?:\\s(?:pagi|siang|sore|malam))?\\s*$))' +
+      '[\\s,.]+(?:(?:dan|terus|trus|lalu|sama|kemudian|juga)\\s+)*', 'gi');
+    return teks.replace(pola, '$1, ').replace(/,\s*$/, '');
+  }
+
+  function tutup(kirim) {
+    if (!rec) return;
+    if (kirim && !(final + sementara).trim()) { layar.textContent = 'Belum ada suara yang tertangkap. Bicara lagi, atau ketuk di luar untuk batal.'; return; }
+    const r = rec; rec = null;
+    kotak.hidden = true;
+    let beres = false;
+    r.onerror = null;
+    const akhiri = () => {
+      if (beres) return;
+      beres = true;
+      r.onend = r.onresult = null;
+      try { r.abort(); } catch (_) {}
+      const teks = (final + ' ' + sementara).replace(/\s+/g, ' ').trim();
+      if (kirim && teks) balas({ type: 'easykasku-voice-result', transcript: pisahItem(teks) });
+      balas({ type: 'easykasku-voice-state', listening: false });
+    };
+    r.onend = akhiri;
+    if (kirim) { r.stop(); setTimeout(akhiri, 1500); } else akhiri();
+  }
+
+  function mulai() {
+    if (rec) return;
+    if (!SR) { balas({ type: 'easykasku-voice-error', error: 'browser tidak mendukung' }); return; }
+    final = ''; sementara = '';
+    let simpan = '';
+    rec = new SR();
+    rec.lang = 'id-ID';
+    rec.continuous = !/iPad|iPhone|iPod/.test(navigator.userAgent);
+    rec.interimResults = true;
+    clearTimeout(tunggu);
+    const ini = rec;
+    tunggu = setTimeout(() => {
+      if (rec === ini && !(final + sementara).trim()) layar.textContent = 'Belum ada teks. Ketuk di luar untuk batal, lalu coba lagi semenit lagi.';
+    }, 4000);
+    rec.onresult = (e) => {
+      let tetap = '';
+      sementara = '';
+      for (const h of e.results) { if (h.isFinal) tetap += h[0].transcript + ' '; else sementara += h[0].transcript; }
+      final = simpan + tetap;
+      layar.textContent = (final + sementara).trim();
+    };
+    rec.onerror = (e) => {
+      if (e.error === 'no-speech') { layar.textContent = 'Tidak terdengar suara.'; return; }
+      balas({ type: 'easykasku-voice-error', error: e.error });
+      tutup(false);
+    };
+    rec.onend = () => { if (rec) { simpan = final; try { rec.start(); } catch (_) { tutup(true); } } };
+    try {
+      rec.start();
+      layar.textContent = 'Silakan bicara...';
+      kotak.hidden = false;
+      balas({ type: 'easykasku-voice-state', listening: true });
+    } catch (e) {
+      rec = null;
+      balas({ type: 'easykasku-voice-error', error: e.message });
+    }
+  }
+
+  window.addEventListener('message', (e) => {
+    if (!/^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/.test(e.origin)) return;
+    const jenis = e.data && e.data.type;
+    if (jenis !== 'easykasku-voice-start' && jenis !== 'easykasku-voice-stop') return;
+    tujuan = e.source; asal = e.origin;
+    // "stop" saat tidak sedang merekam berarti status aplikasi tertinggal: mulai baru
+    if (jenis === 'easykasku-voice-stop' && rec) tutup(true); else { tutup(false); mulai(); }
+  });
+  kotak.querySelector('button').addEventListener('click', () => tutup(true));
+  // ketukan di mana pun selain tombol kirim = batal
+  kotak.addEventListener('click', (e) => { if (!e.target.closest('button')) tutup(false); });
+  document.getElementById('tirai').addEventListener('click', () => tutup(false));
+})();
+</script>
 </body>
 </html>
