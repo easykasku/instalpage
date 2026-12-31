@@ -1,0 +1,1377 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#fbfbf9" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="easyKasKu" />
+  <link rel="icon" type="image/png" href="https://easykasku.github.io/instalpage/icon.PNG" />
+  <link rel="apple-touch-icon" sizes="180x180" href="https://easykasku.github.io/instalpage/apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="preconnect" href="https://script.google.com" crossorigin />
+  <link rel="preconnect" href="https://easykasku.github.io" crossorigin />
+  <link rel="preload" as="image" href="https://easykasku.github.io/instalpage/icon.PNG" />
+  <title>easyKasKu</title>
+  <style>
+    :root {
+      --bg: #fbfbf9;
+      --surface: #ffffff;
+      --surface-soft: #f5f5f2;
+      --text: #141414;
+      --muted: #787878;
+      --border: #e8e8e4;
+      --ink-btn: #141414;
+      --mint-bg: #141414;
+      --mint-border: #141414;
+      --mint-text: #ffffff;
+      --glow-orange: rgba(251, 191, 114, 0.42);
+      --glow-green: rgba(134, 239, 172, 0.42);
+      --danger: #dc2626;
+      --shadow-card: 0 10px 30px rgba(20, 20, 20, 0.05), 0 2px 8px rgba(20, 20, 20, 0.03);
+      --shadow-sheet: 0 -14px 40px rgba(20, 20, 20, 0.08);
+      --radius-xl: 28px;
+      --radius-lg: 22px;
+      --radius-md: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    /* Fullscreen Iframe */
+    #app-frame {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+      z-index: 1;
+      background: #ffffff;
+    }
+
+    /* Tombol Wavy Hitam: "Masukkan kode pribadi" (muncul khusus saat mode Trial) */
+    #trial-switch-btn {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      z-index: 15;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid #141414;
+      background: #141414;
+      color: #ffffff;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      position: fixed;
+      isolation: isolate;
+      overflow: hidden;
+      box-shadow: 0 6px 16px rgba(20, 20, 20, 0.18);
+      transition: transform 0.15s ease, box-shadow 0.2s ease;
+      --ombak: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 40' preserveAspectRatio='none'%3E%3Cpath fill='%23ffffff' fill-opacity='.22' d='M0 20Q30 2 60 20T120 20V40H0Z'/%3E%3C/svg%3E");
+      --l1: 160px;
+      --t1: 72%;
+      --l2: 240px;
+      --t2: 52%;
+    }
+
+    #trial-switch-btn.visible {
+      display: inline-flex;
+    }
+
+    #trial-switch-btn::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      border-radius: inherit;
+      background:
+        var(--ombak) 0 100% / var(--l1) var(--t1) repeat-x,
+        var(--ombak) 0 100% / var(--l2) var(--t2) repeat-x;
+      animation: gelombang 7s linear infinite;
+    }
+
+    #trial-switch-btn:active {
+      transform: scale(0.96);
+    }
+
+    @keyframes gelombang {
+      to {
+        background-position: var(--l1) 100%, calc(-1 * var(--l2)) 100%;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #trial-switch-btn::after {
+        animation: none !important;
+      }
+    }
+
+    /* Subtle top-ambient background */
+    .soft-screen {
+      background: var(--bg);
+    }
+
+    /* 1. Onboarding Material Card */
+    #onboarding-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      overflow-y: auto;
+    }
+
+    #onboarding-screen.active {
+      display: flex;
+    }
+
+    .material-card {
+      margin: auto;
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow-card);
+      padding: 24px;
+      animation: cardIn 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes cardIn {
+      from {
+        opacity: 0;
+        transform: translateY(16px) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-logo {
+      width: 33.6px;
+      height: 33.6px;
+      border-radius: 12px;
+      object-fit: cover;
+      border: 1.5px solid #141414;
+      background: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+
+    .brand-name {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: -0.02em;
+    }
+
+    .brand-sub {
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: var(--mint-bg);
+      border: 1px solid var(--mint-border);
+      color: var(--mint-text);
+      font-size: 0.76rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .card-title {
+      font-size: 1.32rem;
+      font-weight: 800;
+      color: var(--text);
+      margin-bottom: 8px;
+      letter-spacing: -0.025em;
+    }
+
+    .card-desc {
+      font-size: 0.9rem;
+      line-height: 1.5;
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+
+    .platform-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 4px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      margin-bottom: 14px;
+    }
+
+    .tab-btn {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 9px 10px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .tab-btn.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 2px 6px rgba(20, 20, 20, 0.06);
+    }
+
+    .guide-panel {
+      display: none;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      margin-bottom: 18px;
+    }
+
+    .guide-panel.active {
+      display: block;
+    }
+
+    .steps {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .steps li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 0.86rem;
+      line-height: 1.45;
+      color: #262626;
+    }
+
+    .step-num {
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      background: var(--mint-bg);
+      color: var(--mint-text);
+      border: 1px solid var(--mint-border);
+      font-size: 0.75rem;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .confirm-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      cursor: pointer;
+      margin-bottom: 16px;
+      user-select: none;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .confirm-row:hover {
+      border-color: #d4d4d0;
+      background: var(--surface-soft);
+    }
+
+    .confirm-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: #141414;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .confirm-row span {
+      font-size: 0.85rem;
+      color: var(--text);
+      font-weight: 500;
+      line-height: 1.35;
+    }
+
+    /* Tombol utama dengan efek ambience glow */
+    .btn-primary {
+      width: 100%;
+      border: 0;
+      border-radius: 999px;
+      padding: 14px 18px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #ffffff;
+      background: var(--ink-btn);
+      box-shadow:
+        -8px 8px 22px var(--glow-orange),
+        8px 8px 22px var(--glow-green),
+        0 6px 16px rgba(20, 20, 20, 0.14);
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.2s ease, box-shadow 0.25s ease;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      box-shadow:
+        -10px 10px 26px var(--glow-orange),
+        10px 10px 26px var(--glow-green),
+        0 8px 20px rgba(20, 20, 20, 0.18);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    /* 2. Kode Akses Bottom Sheet */
+    #pin-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 25;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      background: rgba(251, 251, 249, 0.88);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    #pin-screen.active {
+      display: flex;
+    }
+
+    .pin-sheet {
+      width: 100%;
+      max-width: 460px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-bottom: 0;
+      border-radius: 30px 30px 0 0;
+      box-shadow: var(--shadow-sheet);
+      padding: 14px 24px 34px;
+      text-align: center;
+      animation: slideUp 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes slideUp {
+      from {
+        opacity: 0;
+        transform: translateY(100%);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .sheet-handle {
+      width: 44px;
+      height: 5px;
+      border-radius: 999px;
+      background: #e5e5e0;
+      margin: 0 auto 20px;
+    }
+
+    .pin-logo {
+      width: 41.6px;
+      height: 41.6px;
+      border-radius: 14px;
+      object-fit: cover;
+      border: 1.5px solid #141414;
+      background: #ffffff;
+      margin-bottom: 14px;
+    }
+
+    .pin-title {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: -0.02em;
+      margin-bottom: 6px;
+    }
+
+    .pin-subtitle {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-bottom: 22px;
+    }
+
+    /* Wrapper kotak kode akses */
+    .pin-glow-wrap {
+      padding: 12px 10px;
+      border-radius: 22px;
+      background: #ffffff;
+      border: 1px solid rgba(232, 232, 228, 0.9);
+      box-shadow:
+        -10px 10px 26px var(--glow-orange),
+        10px 10px 26px var(--glow-green),
+        0 4px 12px rgba(20, 20, 20, 0.04);
+      margin-bottom: 12px;
+    }
+
+    .pin-boxes {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .pin-box {
+      width: 44px;
+      height: 52px;
+      border: 1.5px solid #e2e2dd;
+      border-radius: 14px;
+      background: #fbfbf9;
+      color: var(--text);
+      font-size: 1.3rem;
+      font-weight: 800;
+      text-align: center;
+      outline: none;
+      transition: border-color 0.2s ease, background 0.2s ease, transform 0.15s ease;
+    }
+
+    .pin-box:focus {
+      border-color: #141414;
+      background: #ffffff;
+      transform: translateY(-1px);
+    }
+
+    .pin-boxes.shake {
+      animation: shake 0.32s ease;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+
+    .pin-error {
+      min-height: 20px;
+      font-size: 0.84rem;
+      color: var(--danger);
+      margin-bottom: 12px;
+      font-weight: 600;
+    }
+
+    .pin-footer {
+      margin-top: 18px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pin-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: var(--mint-bg);
+      border: 1px solid var(--mint-border);
+      color: var(--mint-text);
+      font-weight: 700;
+      font-size: 0.84rem;
+      text-decoration: none;
+      transition: transform 0.15s ease;
+    }
+
+    .pin-link:active {
+      transform: scale(0.97);
+    }
+
+    .link-icon {
+      width: 14.4px;
+      height: 14.4px;
+      border-radius: 5px;
+      object-fit: cover;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      flex-shrink: 0;
+    }
+
+    /* 3. Logo-only Splash Screen (Tanpa ambient/glow) */
+    #logo-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg);
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+
+    #logo-screen.active {
+      display: flex;
+      opacity: 1;
+      visibility: visible;
+    }
+
+    #logo-screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .splash-logo {
+      width: 96px;
+      height: 96px;
+      border-radius: 24px;
+      object-fit: cover;
+      border: 2px solid #141414;
+      background: #ffffff;
+      animation: logoPop 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes logoPop {
+      from {
+        opacity: 0;
+        transform: scale(0.92);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+    .install-btn { margin-bottom: 14px; }
+    .platform-tabs { grid-template-columns: 1fr 1fr 1fr; }
+    .step-img-wide { max-width: 200px; }
+    .install-btn[hidden] { display: none; }
+    .step-body { display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 0; }
+    .step-img { width: 100%; max-width: 120px; height: auto; display: block; margin-top: 2px; }
+    .btn-link { width: 100%; margin-top: 12px; background: none; border: 0; color: var(--muted); font-size: 0.85rem; font-weight: 600; cursor: pointer; padding: 8px; }
+    .guide-note { font-size: 0.84rem; line-height: 1.5; color: #262626; margin-bottom: 12px; }
+    .tagline { font-size: 0.95rem; font-weight: 700; color: var(--text); margin-bottom: 10px; line-height: 1.4; }
+  </style>
+</head>
+<body>
+  <!-- Iframe Aplikasi easyKasKu -->
+  <iframe
+    id="app-frame"
+    title="easyKasKu"
+    allow="clipboard-read; clipboard-write"
+  ></iframe>
+
+  <!-- Tombol Wavy Hitam (muncul khusus saat memakai kode trial CTTMDH) -->
+  <button type="button" id="trial-switch-btn" aria-label="Masukkan kode pribadi">
+    <span>🔐 Masukkan kode pribadi</span>
+  </button>
+
+  <!-- 1. Onboarding Material Card -->
+  <section id="onboarding-screen" class="soft-screen" aria-label="Panduan Tambahkan ke Layar Utama">
+    <div class="material-card">
+      <div class="card-header">
+        <div class="brand">
+          <img src="https://easykasku.github.io/instalpage/icon.PNG" alt="easyKasKu" class="brand-logo" />
+          <div class="brand-text">
+            <span class="brand-name">easyKasKu</span>
+            <span class="brand-sub">Catatan Keuangan</span>
+          </div>
+        </div>
+        <div class="status-pill">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span>Siap dipakai</span>
+        </div>
+      </div>
+
+      <p class="tagline">Selangkah lagi menuju keuangan yang lebih tertata.</p>
+      <h1 class="card-title">Tambahkan ke Layar Utama</h1>
+      <p class="card-desc">
+        Agar lebih cepat dibuka seperti aplikasi dan tidak perlu mencari link lagi, simpan bookmark atau tambahkan <strong>easyKasKu</strong> ke Home Screen ponselmu.
+      </p>
+
+      <button type="button" id="btn-install" class="btn-primary install-btn" hidden>Instal aplikasi</button>
+
+      <button type="button" id="btn-install" class="btn-primary install-btn" hidden>Instal aplikasi</button>
+
+      <div class="platform-tabs" role="tablist" aria-label="Pilih perangkat">
+        <button type="button" class="tab-btn active" data-target="android" role="tab" aria-selected="true">Android</button>
+        <button type="button" class="tab-btn" data-target="ios" role="tab" aria-selected="false">iOS</button>
+        <button type="button" class="tab-btn" data-target="laptop" role="tab" aria-selected="false">Laptop</button>
+      </div>
+
+      <div id="guide-android" class="guide-panel active" role="tabpanel">
+        <p class="guide-note"><strong>Cara instal easyKasKu:</strong> buka menu Chrome, lalu pilih <strong>Instal aplikasi</strong>. Jika menunya tidak ada, pilih <strong>Tambahkan ke layar utama</strong>.</p>
+        <ol class="steps">
+          <li><span class="step-num">1</span><span class="step-body"><span>Buka halaman ini di browser <strong>Chrome</strong>.</span><svg class="step-img" viewBox="0 0 200 260" role="img" aria-label="Buka halaman di Chrome" style="font-family:system-ui,sans-serif"><rect x="30" y="6" width="140" height="248" rx="22" fill="#ffffff" stroke="#141414" stroke-width="3"/><rect x="38" y="18" width="124" height="24" rx="12" fill="#f5f5f2" stroke="#e8e8e4"/><text x="50" y="34" font-size="9" fill="#787878">easykasku…</text><rect x="46" y="54" width="108" height="46" rx="8" fill="#141414"/><text x="56" y="81" font-size="10" fill="#ffffff" font-weight="700">easyKasKu</text><rect x="46" y="112" width="108" height="8" rx="4" fill="#e8e8e4"/><rect x="46" y="126" width="80" height="8" rx="4" fill="#e8e8e4"/><rect x="46" y="140" width="96" height="8" rx="4" fill="#e8e8e4"/><rect x="46" y="160" width="108" height="50" rx="8" fill="#f5f5f2"/></svg></span></li>
+          <li><span class="step-num">2</span><span class="step-body"><span>Ketuk ikon <strong>titik tiga (⋮)</strong> di pojok kanan atas.</span><svg class="step-img" viewBox="0 0 200 260" role="img" aria-label="Ketuk titik tiga" style="font-family:system-ui,sans-serif"><rect x="30" y="6" width="140" height="248" rx="22" fill="#ffffff" stroke="#141414" stroke-width="3"/><rect x="38" y="18" width="124" height="24" rx="12" fill="#f5f5f2" stroke="#e8e8e4"/><text x="50" y="34" font-size="9" fill="#787878">easykasku…</text><circle cx="155" cy="24" r="1.9" fill="#141414"/><circle cx="155" cy="30" r="1.9" fill="#141414"/><circle cx="155" cy="36" r="1.9" fill="#141414"/><rect x="144" y="14" width="22" height="32" rx="6" fill="none" stroke="#7c3aed" stroke-width="3" stroke-dasharray="5 3"/><rect x="46" y="54" width="108" height="46" rx="8" fill="#141414"/><text x="56" y="81" font-size="10" fill="#ffffff" font-weight="700">easyKasKu</text><rect x="46" y="112" width="108" height="8" rx="4" fill="#e8e8e4"/><rect x="46" y="126" width="80" height="8" rx="4" fill="#e8e8e4"/><rect x="46" y="140" width="96" height="8" rx="4" fill="#e8e8e4"/><rect x="46" y="160" width="108" height="50" rx="8" fill="#f5f5f2"/></svg></span></li>
+          <li><span class="step-num">3</span><span class="step-body"><span>Pilih <strong>Instal aplikasi</strong> atau <strong>Tambahkan ke layar utama</strong>. Ikon bintang hanya untuk <strong>Bookmark</strong>.</span><svg class="step-img" viewBox="0 0 200 260" role="img" aria-label="Pilih Tambahkan ke layar utama" style="font-family:system-ui,sans-serif"><rect x="30" y="6" width="140" height="248" rx="22" fill="#ffffff" stroke="#141414" stroke-width="3"/><rect x="38" y="18" width="124" height="24" rx="12" fill="#f5f5f2" stroke="#e8e8e4"/><text x="50" y="34" font-size="9" fill="#787878">easykasku…</text><rect x="72" y="46" width="96" height="124" rx="8" fill="#ffffff" stroke="#d4d4d0"/><text x="82" y="62" font-size="8" fill="#141414">Bookmark</text><text x="82" y="83" font-size="7" fill="#141414">Tambahkan ke layar</text><text x="82" y="93" font-size="7" fill="#141414">utama</text><rect x="76" y="70" width="88" height="30" rx="6" fill="none" stroke="#7c3aed" stroke-width="3" stroke-dasharray="5 3"/><text x="82" y="122" font-size="8" fill="#141414">Riwayat</text><text x="82" y="142" font-size="8" fill="#141414">Unduhan</text></svg></span></li>
+          <li><span class="step-num">4</span><span class="step-body"><span>Ketuk <strong>Tambahkan</strong> untuk konfirmasi.</span><svg class="step-img" viewBox="0 0 200 260" role="img" aria-label="Ketuk Tambahkan" style="font-family:system-ui,sans-serif"><rect x="30" y="6" width="140" height="248" rx="22" fill="#ffffff" stroke="#141414" stroke-width="3"/><rect x="38" y="18" width="124" height="24" rx="12" fill="#f5f5f2" stroke="#e8e8e4"/><text x="50" y="34" font-size="9" fill="#787878">easykasku…</text><rect x="46" y="54" width="108" height="46" rx="8" fill="#141414"/><text x="56" y="81" font-size="10" fill="#ffffff" font-weight="700">easyKasKu</text><rect x="46" y="112" width="108" height="8" rx="4" fill="#e8e8e4"/><rect x="46" y="126" width="80" height="8" rx="4" fill="#e8e8e4"/><rect x="46" y="140" width="96" height="8" rx="4" fill="#e8e8e4"/><rect x="46" y="160" width="108" height="50" rx="8" fill="#f5f5f2"/><rect x="30" y="6" width="140" height="248" rx="22" fill="#000000" fill-opacity="0.25"/><rect x="44" y="84" width="112" height="100" rx="12" fill="#ffffff"/><rect x="88" y="94" width="24" height="24" rx="6" fill="#141414"/><text x="100" y="136" font-size="8" fill="#141414" text-anchor="middle">Tambahkan ke</text><text x="100" y="148" font-size="8" fill="#141414" text-anchor="middle">layar utama?</text><text x="68" y="174" font-size="8" fill="#787878" text-anchor="middle">Batal</text><text x="126" y="174" font-size="8" fill="#7c3aed" font-weight="700" text-anchor="middle">Tambahkan</text><rect x="100" y="162" width="52" height="18" rx="6" fill="none" stroke="#7c3aed" stroke-width="3" stroke-dasharray="5 3"/></svg></span></li>
+        </ol>
+      </div>
+
+      <div id="guide-ios" class="guide-panel" role="tabpanel">
+        <p class="guide-note"><strong>Cara instal easyKasKu:</strong> di Safari, ketuk <strong>Bagikan</strong>, lalu pilih <strong>Tambah ke Layar Utama</strong>. Aplikasi akan muncul di layar utama seperti aplikasi biasa.</p>
+        <ol class="steps">
+          <li><span class="step-num">1</span><span class="step-body"><span>Buka halaman ini di browser <strong>Safari</strong>.</span><svg class="step-img" viewBox="0 0 200 260" role="img" aria-label="Buka halaman di Safari" style="font-family:system-ui,sans-serif"><rect x="30" y="6" width="140" height="248" rx="22" fill="#ffffff" stroke="#141414" stroke-width="3"/><rect x="38" y="18" width="124" height="24" rx="12" fill="#f5f5f2" stroke="#e8e8e4"/><text x="50" y="34" font-size="9" fill="#787878">easykasku…</text><rect x="46" y="54" width="108" height="46" rx="8" fill="#141414"/><text x="56" y="81" font-size="10" fill="#ffffff" font-weight="700">easyKasKu</text><rect x="46" y="112" width="108" height="8" rx="4" fill="#e8e8e4"/><rect x="46" y="126" width="80" height="8" rx="4" fill="#e8e8e4"/><rect x="46" y="140" width="96" height="8" rx="4" fill="#e8e8e4"/><rect x="46" y="160" width="108" height="50" rx="8" fill="#f5f5f2"/><line x1="30" y1="214" x2="170" y2="214" stroke="#e8e8e4"/><path d="M46 232 L52 226 L58 232" fill="none" stroke="#141414" stroke-width="1.5"/><path d="M142 232 L148 226 L154 232" fill="none" stroke="#141414" stroke-width="1.5"/></svg></span></li>
+          <li><span class="step-num">2</span><span class="step-body"><span>Ketuk ikon <strong>Bagikan</strong> di bagian bawah layar.</span><svg class="step-img" viewBox="0 0 200 260" role="img" aria-label="Ketuk ikon Bagikan" style="font-family:system-ui,sans-serif"><rect x="30" y="6" width="140" height="248" rx="22" fill="#ffffff" stroke="#141414" stroke-width="3"/><rect x="38" y="18" width="124" height="24" rx="12" fill="#f5f5f2" stroke="#e8e8e4"/><text x="50" y="34" font-size="9" fill="#787878">easykasku…</text><rect x="46" y="54" width="108" height="46" rx="8" fill="#141414"/><text x="56" y="81" font-size="10" fill="#ffffff" font-weight="700">easyKasKu</text><rect x="46" y="112" width="108" height="8" rx="4" fill="#e8e8e4"/><rect x="46" y="126" width="80" height="8" rx="4" fill="#e8e8e4"/><rect x="46" y="140" width="96" height="8" rx="4" fill="#e8e8e4"/><rect x="46" y="160" width="108" height="50" rx="8" fill="#f5f5f2"/><line x1="30" y1="214" x2="170" y2="214" stroke="#e8e8e4"/><path d="M46 232 L52 226 L58 232" fill="none" stroke="#141414" stroke-width="1.5"/><path d="M142 232 L148 226 L154 232" fill="none" stroke="#141414" stroke-width="1.5"/><rect x="92" y="228" width="16" height="12" rx="2" fill="none" stroke="#141414" stroke-width="1.5"/><line x1="100" y1="216" x2="100" y2="230" stroke="#141414" stroke-width="1.5"/><path d="M96 220 L100 216 L104 220" fill="none" stroke="#141414" stroke-width="1.5"/><rect x="84" y="212" width="32" height="28" rx="6" fill="none" stroke="#7c3aed" stroke-width="3" stroke-dasharray="5 3"/></svg></span></li>
+          <li><span class="step-num">3</span><span class="step-body"><span>Gulir lalu pilih <strong>Tambah ke Layar Utama</strong>.</span><svg class="step-img" viewBox="0 0 200 260" role="img" aria-label="Pilih Tambah ke Layar Utama" style="font-family:system-ui,sans-serif"><rect x="30" y="6" width="140" height="248" rx="22" fill="#ffffff" stroke="#141414" stroke-width="3"/><rect x="38" y="18" width="124" height="24" rx="12" fill="#f5f5f2" stroke="#e8e8e4"/><text x="50" y="34" font-size="9" fill="#787878">easykasku…</text><rect x="30" y="6" width="140" height="248" rx="22" fill="#000000" fill-opacity="0.2"/><rect x="30" y="118" width="140" height="136" rx="14" fill="#ffffff" stroke="#d4d4d0"/><circle cx="50" cy="138" r="9" fill="#e8e8e4"/><circle cx="100" cy="138" r="9" fill="#e8e8e4"/><circle cx="150" cy="138" r="9" fill="#e8e8e4"/><text x="44" y="172" font-size="8" fill="#141414">Salin</text><text x="44" y="186" font-size="8" fill="#141414">Tambah ke Layar Utama</text><rect x="38" y="160" width="124" height="20" rx="6" fill="none" stroke="#7c3aed" stroke-width="3" stroke-dasharray="5 3"/><text x="44" y="210" font-size="8" fill="#141414">Tambah Penanda</text><text x="44" y="230" font-size="8" fill="#141414">Baca Nanti</text></svg></span></li>
+          <li><span class="step-num">4</span><span class="step-body"><span>Ketuk <strong>Tambah</strong> di pojok kanan atas.</span><svg class="step-img" viewBox="0 0 200 260" role="img" aria-label="Ketuk Tambah" style="font-family:system-ui,sans-serif"><rect x="30" y="6" width="140" height="248" rx="22" fill="#ffffff" stroke="#141414" stroke-width="3"/><rect x="30" y="6" width="140" height="36" rx="22" fill="#f8f8f8"/><text x="40" y="28" font-size="8" fill="#007aff">Batal</text><text x="134" y="28" font-size="8" fill="#007aff" font-weight="700">Tambah</text><rect x="124" y="16" width="44" height="20" rx="6" fill="none" stroke="#7c3aed" stroke-width="3" stroke-dasharray="5 3"/><rect x="76" y="64" width="48" height="48" rx="10" fill="#ffffff" stroke="#e8e8e4"/><rect x="84" y="72" width="32" height="32" rx="6" fill="#141414"/><text x="50" y="132" font-size="9" fill="#141414" font-weight="700">easyKasKu</text><text x="46" y="146" font-size="7" fill="#787878">easykasku.github.io</text></svg></span></li>
+        </ol>
+      </div>
+
+      <div id="guide-laptop" class="guide-panel" role="tabpanel">
+        <p class="guide-note"><strong>Cara instal di laptop:</strong> pakai Chrome. Jika ikon Instal tidak ada di kolom alamat, buka menu <strong>⋮</strong> lalu pilih <strong>Simpan dan bagikan</strong> &gt; <strong>Instal halaman sebagai aplikasi</strong>.</p>
+        <ol class="steps">
+          <li><span class="step-num">1</span><span class="step-body"><span>Buka halaman ini di <strong>Chrome</strong> pada laptop.</span><svg class="step-img step-img-wide" viewBox="0 0 260 150" role="img" aria-label="Buka halaman di Chrome" style="font-family:system-ui,sans-serif"><rect x="3" y="3" width="254" height="144" rx="10" fill="#ffffff" stroke="#141414" stroke-width="2.5"/><line x1="3" y1="26" x2="257" y2="26" stroke="#e8e8e4"/><circle cx="14" cy="14" r="3" fill="#ef4444"/><circle cx="24" cy="14" r="3" fill="#f59e0b"/><circle cx="34" cy="14" r="3" fill="#22c55e"/><rect x="20" y="34" width="210" height="20" rx="10" fill="#f5f5f2" stroke="#e8e8e4"/><text x="32" y="48" font-size="8" fill="#787878">easykasku.github.io/instalpage</text><rect x="20" y="66" width="220" height="30" rx="6" fill="#141414"/><text x="30" y="85" font-size="10" fill="#ffffff" font-weight="700">easyKasKu</text><rect x="20" y="108" width="150" height="7" rx="3.5" fill="#e8e8e4"/><rect x="20" y="122" width="110" height="7" rx="3.5" fill="#e8e8e4"/></svg></span></li>
+          <li><span class="step-num">2</span><span class="step-body"><span>Klik ikon <strong>Instal</strong> (monitor dengan panah) di kanan kolom alamat.</span><svg class="step-img step-img-wide" viewBox="0 0 260 150" role="img" aria-label="Klik ikon Instal di kolom alamat" style="font-family:system-ui,sans-serif"><rect x="3" y="3" width="254" height="144" rx="10" fill="#ffffff" stroke="#141414" stroke-width="2.5"/><line x1="3" y1="26" x2="257" y2="26" stroke="#e8e8e4"/><circle cx="14" cy="14" r="3" fill="#ef4444"/><circle cx="24" cy="14" r="3" fill="#f59e0b"/><circle cx="34" cy="14" r="3" fill="#22c55e"/><rect x="20" y="34" width="210" height="20" rx="10" fill="#f5f5f2" stroke="#e8e8e4"/><text x="32" y="48" font-size="8" fill="#787878">easykasku.github.io/instalpage</text><rect x="20" y="66" width="220" height="30" rx="6" fill="#141414"/><text x="30" y="85" font-size="10" fill="#ffffff" font-weight="700">easyKasKu</text><rect x="20" y="108" width="150" height="7" rx="3.5" fill="#e8e8e4"/><rect x="20" y="122" width="110" height="7" rx="3.5" fill="#e8e8e4"/><rect x="222" y="36" width="16" height="11" rx="2" fill="none" stroke="#141414" stroke-width="1.5"/><line x1="230" y1="47" x2="230" y2="51" stroke="#141414" stroke-width="1.5"/><path d="M226 48 L230 52 L234 48" fill="none" stroke="#141414" stroke-width="1.5"/><rect x="216" y="30" width="28" height="28" rx="6" fill="none" stroke="#7c3aed" stroke-width="3" stroke-dasharray="5 3"/></svg></span></li>
+          <li><span class="step-num">3</span><span class="step-body"><span>Klik <strong>Instal</strong> pada kotak yang muncul.</span><svg class="step-img step-img-wide" viewBox="0 0 260 150" role="img" aria-label="Klik Instal di kotak dialog" style="font-family:system-ui,sans-serif"><rect x="3" y="3" width="254" height="144" rx="10" fill="#ffffff" stroke="#141414" stroke-width="2.5"/><line x1="3" y1="26" x2="257" y2="26" stroke="#e8e8e4"/><circle cx="14" cy="14" r="3" fill="#ef4444"/><circle cx="24" cy="14" r="3" fill="#f59e0b"/><circle cx="34" cy="14" r="3" fill="#22c55e"/><rect x="20" y="34" width="210" height="20" rx="10" fill="#f5f5f2" stroke="#e8e8e4"/><text x="32" y="48" font-size="8" fill="#787878">easykasku.github.io/instalpage</text><rect x="20" y="66" width="220" height="30" rx="6" fill="#141414"/><text x="30" y="85" font-size="10" fill="#ffffff" font-weight="700">easyKasKu</text><rect x="20" y="108" width="150" height="7" rx="3.5" fill="#e8e8e4"/><rect x="20" y="122" width="110" height="7" rx="3.5" fill="#e8e8e4"/><rect x="0" y="0" width="260" height="150" rx="10" fill="#000000" fill-opacity="0.2"/><rect x="62" y="48" width="136" height="80" rx="10" fill="#ffffff" stroke="#d4d4d0"/><text x="130" y="72" font-size="9" fill="#141414" text-anchor="middle" font-weight="700">Instal easyKasKu?</text><text x="80" y="112" font-size="9" fill="#787878">Batal</text><rect x="140" y="98" width="46" height="22" rx="11" fill="#141414"/><text x="163" y="113" font-size="9" fill="#ffffff" text-anchor="middle" font-weight="700">Instal</text><rect x="136" y="94" width="54" height="30" rx="6" fill="none" stroke="#7c3aed" stroke-width="3" stroke-dasharray="5 3"/></svg></span></li>
+          <li><span class="step-num">4</span><span class="step-body"><span>Aplikasi terbuka di jendelanya sendiri. Bukanya lewat menu Start (Windows) atau Launchpad (Mac).</span><svg class="step-img step-img-wide" viewBox="0 0 260 150" role="img" aria-label="Aplikasi terbuka di jendela sendiri" style="font-family:system-ui,sans-serif"><rect x="3" y="3" width="254" height="144" rx="10" fill="#ffffff" stroke="#141414" stroke-width="2.5"/><line x1="3" y1="26" x2="257" y2="26" stroke="#e8e8e4"/><circle cx="14" cy="14" r="3" fill="#ef4444"/><circle cx="24" cy="14" r="3" fill="#f59e0b"/><circle cx="34" cy="14" r="3" fill="#22c55e"/><rect x="20" y="34" width="210" height="20" rx="10" fill="#f5f5f2" stroke="#e8e8e4"/><text x="32" y="48" font-size="8" fill="#787878">easykasku.github.io/instalpage</text><rect x="20" y="34" width="220" height="110" rx="8" fill="#f5f5f2"/><rect x="20" y="34" width="220" height="110" rx="8" fill="none" stroke="#141414" stroke-width="1"/><rect x="28" y="40" width="64" height="20" rx="6" fill="#141414"/><text x="60" y="54" font-size="8" fill="#ffffff" text-anchor="middle">easyKasKu</text><rect x="28" y="72" width="204" height="60" rx="6" fill="#ffffff"/><text x="130" y="108" font-size="9" fill="#787878" text-anchor="middle">Aplikasi terbuka di jendelanya sendiri</text></svg></span></li>
+        </ol>
+      </div>
+
+      <label class="confirm-row" for="confirm-added">
+        <input type="checkbox" id="confirm-added" />
+        <span>Saya sudah menambahkan ke Home Screen / Bookmark</span>
+      </label>
+
+      <button type="button" id="btn-continue" class="btn-primary" disabled>
+        Lanjut
+      </button>
+      <button type="button" id="btn-skip" class="btn-link">Lewati</button>
+    </div>
+  </section>
+
+  <!-- 2. Kode Akses Bottom Sheet -->
+  <section id="pin-screen" aria-label="Masukkan Kode Pribadi">
+    <form class="pin-sheet" id="pin-form" autocomplete="off">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <img src="https://easykasku.github.io/instalpage/icon.PNG" alt="easyKasKu" class="pin-logo" />
+      <h2 class="pin-title">Masukkan Kode Pribadi</h2>
+      <p class="pin-subtitle">6 karakter untuk membuka buku kas easyKasKu</p>
+
+      <div class="pin-glow-wrap">
+        <div class="pin-boxes" id="pin-boxes">
+          <input type="text" autocapitalize="characters" maxlength="1" class="pin-box" aria-label="Karakter 1" />
+          <input type="text" autocapitalize="characters" maxlength="1" class="pin-box" aria-label="Karakter 2" />
+          <input type="text" autocapitalize="characters" maxlength="1" class="pin-box" aria-label="Karakter 3" />
+          <input type="text" autocapitalize="characters" maxlength="1" class="pin-box" aria-label="Karakter 4" />
+          <input type="text" autocapitalize="characters" maxlength="1" class="pin-box" aria-label="Karakter 5" />
+          <input type="text" autocapitalize="characters" maxlength="1" class="pin-box" aria-label="Karakter 6" />
+        </div>
+      </div>
+
+      <div id="pin-error" class="pin-error" role="alert"></div>
+
+      <button type="submit" id="pin-submit" class="btn-primary">Masuk</button>
+
+      <div class="pin-footer">
+        <span>Tidak memiliki kode akses?</span>
+        <a
+          class="pin-link"
+          href="https://script.google.com/macros/s/AKfycbwVDqJxllGOH8E29WmnFQQIlE_CK9dRD8vyAQ71o5P28LYLCy2ZlWui5cZjxY5eGsoDhw/exec"
+          target="_blank"
+          rel="noopener"
+        >
+          <span>🔑 Dapatkan kode akses sekarang</span>
+        </a>
+      </div>
+    </form>
+  </section>
+
+  <!-- 3. Tampilan Logo Saja (Tanpa Ambient/Spinner) -->
+  <section id="logo-screen" aria-label="easyKasKu">
+    <img src="https://easykasku.github.io/instalpage/icon.PNG" alt="easyKasKu" class="splash-logo" />
+  </section>
+
+  <script>
+    // Ganti dengan URL /exec dari Gerbang.gs
+    const GERBANG_URL = 'https://script.google.com/macros/s/AKfycbzNUhVa_VqXJLRqXoogCCi7AyCzs0q6o3DbMeqsI-tNtAaBRc2U_J1utKBBL0zLWkQ/exec';
+
+    const KEY_ADDED = 'easykasku_added_to_home';
+    const KEY_CODE = 'easykasku_saved_code';
+    const KEY_URL = 'easykasku_saved_url';
+    const KEY_TRIAL = 'easykasku_saved_trial';
+    let sedangCek = false;
+
+    // Parameter URL: ?reset=1, ?code=XXXXXX, ?ganti=1
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('reset') === '1') {
+      try {
+        localStorage.removeItem(KEY_ADDED);
+        localStorage.removeItem(KEY_CODE);
+        localStorage.removeItem(KEY_URL);
+        localStorage.removeItem(KEY_TRIAL);
+        localStorage.removeItem('easykasku_saved_pin');
+      } catch (e) {}
+      history.replaceState(null, '', window.location.pathname);
+    }
+
+    const urlCode = (params.get('code') || '').trim().toUpperCase();
+    const forceChangeCode = params.get('ganti') === '1';
+
+    if (urlCode || forceChangeCode) {
+      history.replaceState(null, '', window.location.pathname);
+    }
+
+    const appFrame = document.getElementById('app-frame');
+    const trialSwitchBtn = document.getElementById('trial-switch-btn');
+    const onboardingScreen = document.getElementById('onboarding-screen');
+    const pinScreen = document.getElementById('pin-screen');
+    const logoScreen = document.getElementById('logo-screen');
+    const confirmCheckbox = document.getElementById('confirm-added');
+    const btnContinue = document.getElementById('btn-continue');
+    const btnSkip = document.getElementById('btn-skip');
+    const btnInstall = document.getElementById('btn-install');
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    const tabButtons = document.querySelectorAll('.tab-btn');
+    const guidePanels = {
+      android: document.getElementById('guide-android'),
+      ios: document.getElementById('guide-ios'),
+      laptop: document.getElementById('guide-laptop')
+    };
+
+    const pinForm = document.getElementById('pin-form');
+    const pinBoxesWrap = document.getElementById('pin-boxes');
+    const pinBoxes = Array.from(document.querySelectorAll('.pin-box'));
+    const pinError = document.getElementById('pin-error');
+
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+    function setTab(platform) {
+      tabButtons.forEach((btn) => {
+        const active = btn.dataset.target === platform;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-selected', String(active));
+      });
+      guidePanels.android.classList.toggle('active', platform === 'android');
+      guidePanels.ios.classList.toggle('active', platform === 'ios');
+      guidePanels.laptop.classList.toggle('active', platform === 'laptop');
+    }
+    setTab(isIOS ? 'ios' : 'android');
+    tabButtons.forEach((btn) => btn.addEventListener('click', () => setTab(btn.dataset.target)));
+
+    function showCodeScreen() {
+      trialSwitchBtn.classList.remove('visible');
+      onboardingScreen.classList.remove('active');
+      logoScreen.classList.remove('active');
+      pinScreen.classList.add('active');
+      pinError.textContent = '';
+      pinBoxes.forEach((b) => { b.value = ''; });
+      setTimeout(() => pinBoxes[0].focus(), 200);
+    }
+
+    function showLogo() {
+      onboardingScreen.classList.remove('active');
+      pinScreen.classList.remove('active');
+      logoScreen.classList.remove('hidden');
+      logoScreen.classList.add('active');
+    }
+
+    function openApp(url, isTrial) {
+      showLogo();
+      trialSwitchBtn.classList.toggle('visible', !!isTrial);
+
+      let done = false;
+      function finishLogo() {
+        if (done) return;
+        done = true;
+        setTimeout(() => logoScreen.classList.add('hidden'), 150);
+      }
+
+      appFrame.addEventListener('load', finishLogo, { once: true });
+      appFrame.src = url;
+      setTimeout(finishLogo, 600);
+    }
+
+    function tampilkanGagal(pesan) {
+      showCodeScreen();
+      pinError.textContent = pesan;
+      pinBoxesWrap.classList.remove('shake');
+      void pinBoxesWrap.offsetWidth;
+      pinBoxesWrap.classList.add('shake');
+    }
+
+    async function verifyCode(code) {
+      if (sedangCek) return;
+      sedangCek = true;
+      const normalized = String(code || '').trim().toUpperCase();
+      showLogo();
+
+      try {
+        const res = await fetch(GERBANG_URL, { method: 'POST', body: normalized });
+        const data = await res.json();
+        if (!data.ok) {
+          tampilkanGagal(data.pesan);
+          return;
+        }
+        try {
+          localStorage.setItem(KEY_ADDED, '1');
+          localStorage.setItem(KEY_CODE, normalized);
+          localStorage.setItem(KEY_URL, data.url);
+          localStorage.setItem(KEY_TRIAL, data.trial ? '1' : '0');
+          localStorage.removeItem('easykasku_saved_pin');
+        } catch (e) {}
+        openApp(data.url, data.trial);
+      } catch (e) {
+        tampilkanGagal('Tidak bisa terhubung. Periksa internet lalu coba lagi.');
+      } finally {
+        sedangCek = false;
+      }
+    }
+
+    // Verifikasi ulang di latar belakang saat aplikasi sudah terbuka dari cache
+    async function verifikasiLatar(code) {
+      if (sedangCek) return;
+      sedangCek = true;
+      try {
+        const res = await fetch(GERBANG_URL, { method: 'POST', body: code });
+        const data = await res.json();
+        if (!data.ok) {
+          try {
+            localStorage.removeItem(KEY_URL);
+            localStorage.removeItem(KEY_TRIAL);
+            localStorage.removeItem(KEY_CODE);
+          } catch (e) {}
+          appFrame.src = 'about:blank';
+          trialSwitchBtn.classList.remove('visible');
+          tampilkanGagal(data.pesan);
+          return;
+        }
+        try {
+          localStorage.setItem(KEY_URL, data.url);
+          localStorage.setItem(KEY_TRIAL, data.trial ? '1' : '0');
+        } catch (e) {}
+      } catch (e) {
+        // Tidak ada koneksi: tetap pakai data yang tersimpan
+      } finally {
+        sedangCek = false;
+      }
+    }
+
+    function getEnteredCode() {
+      return pinBoxes.map((box) => box.value.trim().toUpperCase()).join('');
+    }
+
+    trialSwitchBtn.addEventListener('click', showCodeScreen);
+
+    pinBoxes.forEach((box, idx) => {
+      box.addEventListener('input', () => {
+        const clean = box.value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+        box.value = clean.slice(-1);
+        pinError.textContent = '';
+        if (box.value && idx < pinBoxes.length - 1) pinBoxes[idx + 1].focus();
+        const fullCode = getEnteredCode();
+        if (fullCode.length === pinBoxes.length) verifyCode(fullCode);
+      });
+
+      box.addEventListener('keydown', (e) => {
+        if (e.key === 'Backspace' && !box.value && idx > 0) pinBoxes[idx - 1].focus();
+      });
+
+      box.addEventListener('paste', (e) => {
+        e.preventDefault();
+        const pasted = (e.clipboardData || window.clipboardData)
+          .getData('text')
+          .replace(/[^a-zA-Z0-9]/g, '')
+          .toUpperCase()
+          .slice(0, pinBoxes.length);
+        pasted.split('').forEach((ch, i) => { pinBoxes[i].value = ch; });
+        if (pasted.length === pinBoxes.length) {
+          verifyCode(pasted);
+        } else if (pasted.length > 0) {
+          pinBoxes[pasted.length].focus();
+        }
+      });
+    });
+
+    pinForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const code = getEnteredCode();
+      if (code.length < pinBoxes.length) {
+        pinError.textContent = 'Masukkan 6 karakter kode akses lengkap.';
+        return;
+      }
+      verifyCode(code);
+    });
+
+    confirmCheckbox.addEventListener('change', () => {
+      btnContinue.disabled = !confirmCheckbox.checked;
+    });
+
+    btnContinue.addEventListener('click', () => {
+      if (!confirmCheckbox.checked) return;
+      try { localStorage.setItem(KEY_ADDED, '1'); } catch (e) {}
+      showCodeScreen();
+    });
+
+    // Android: tombol Instal muncul jika browser mengizinkan
+    let deferredPrompt = null;
+    const platformTabs = document.querySelector('.platform-tabs');
+    const confirmRow = document.querySelector('.confirm-row');
+
+    // Mode instal: tombol Instal saja (jika browser menawarkan instalasi)
+    function tampilkanInstal() {
+      btnInstall.hidden = false;
+      platformTabs.style.display = 'none';
+      guidePanels.android.style.display = 'none';
+      guidePanels.ios.style.display = 'none';
+      guidePanels.laptop.style.display = 'none';
+      confirmRow.style.display = 'none';
+      btnContinue.style.display = 'none';
+    }
+
+    // Mode manual: tambahkan ke layar utama lewat panduan
+    function tampilkanManual() {
+      btnInstall.hidden = true;
+      platformTabs.style.display = '';
+      guidePanels.android.style.display = '';
+      guidePanels.ios.style.display = '';
+      guidePanels.laptop.style.display = '';
+      confirmRow.style.display = '';
+      btnContinue.style.display = '';
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      tampilkanInstal();
+    });
+    btnInstall.addEventListener('click', async () => {
+      if (!deferredPrompt) { tampilkanManual(); return; }
+      deferredPrompt.prompt();
+      const choice = await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      if (choice.outcome === 'accepted') {
+        try { localStorage.setItem(KEY_ADDED, '1'); } catch (e) {}
+        showCodeScreen();
+      } else {
+        tampilkanManual();
+      }
+    });
+    window.addEventListener('appinstalled', () => {
+      try { localStorage.setItem(KEY_ADDED, '1'); } catch (e) {}
+    });
+    btnSkip.addEventListener('click', () => {
+      try { localStorage.setItem(KEY_ADDED, '1'); } catch (e) {}
+      showCodeScreen();
+    });
+
+    let alreadyAdded = false;
+    let savedCode = '';
+    try {
+      alreadyAdded = localStorage.getItem(KEY_ADDED) === '1';
+      savedCode = (localStorage.getItem(KEY_CODE) || localStorage.getItem('easykasku_saved_pin') || '').toUpperCase();
+    } catch (e) {}
+
+    if (urlCode) {
+      verifyCode(urlCode);
+    } else if (forceChangeCode) {
+      showCodeScreen();
+    } else if (alreadyAdded && savedCode) {
+      let cachedUrl = '';
+      let cachedTrial = false;
+      try {
+        cachedUrl = localStorage.getItem(KEY_URL) || '';
+        cachedTrial = localStorage.getItem(KEY_TRIAL) === '1';
+      } catch (e) {}
+      if (cachedUrl) {
+        openApp(cachedUrl, cachedTrial);
+        verifikasiLatar(savedCode);
+      } else {
+        verifyCode(savedCode);
+      }
+    } else if (alreadyAdded || isStandalone) {
+      showCodeScreen();
+    } else {
+      onboardingScreen.classList.add('active');
+    }
+  </script>
+<style>
+  #trial-switch-btn {
+    justify-content: center;
+    width: 214px;
+    padding: 12px 16px;
+    border: 1.5px solid #c9ced6;
+    background: #ffffff;
+    color: #141414;
+    font-size: 0.82rem;
+    font-weight: 800;
+    white-space: nowrap;
+    --ombak: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 40' preserveAspectRatio='none'%3E%3Cpath fill='%239ca3af' fill-opacity='.32' d='M0 20Q30 2 60 20T120 20V40H0Z'/%3E%3C/svg%3E");
+    animation: denyut 2s ease-in-out infinite;
+    transition: translate 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.15s ease;
+  }
+  #trial-switch-btn::after { animation-duration: 4s; }
+
+  @keyframes denyut {
+    0%, 100% {
+      box-shadow:
+        -8px 6px 18px var(--glow-orange),
+        8px 6px 18px var(--glow-green),
+        0 6px 14px rgba(20,20,20,.14),
+        0 0 0 0 rgba(156,163,175,.6);
+    }
+    50% {
+      box-shadow:
+        -12px 8px 28px var(--glow-orange),
+        12px 8px 28px var(--glow-green),
+        0 8px 18px rgba(20,20,20,.16),
+        0 0 0 6px rgba(156,163,175,0);
+    }
+  }
+
+  /* Teks bergantian */
+  #trial-switch-btn span { transition: opacity 0.25s ease, translate 0.25s ease; }
+  #trial-switch-btn span.ganti { opacity: 0; translate: 0 8px; }
+
+  /* Menyelip ke samping saat di-scroll */
+  #trial-switch-btn.tenggelam { translate: calc(80% + 12px) 0; /* 80% di luar layar */ }
+  #trial-switch-btn.tenggelam span { opacity: 0; }
+  #trial-switch-btn::before {
+    content: "‹";
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    translate: 0 -55%;
+    font-size: 1.4rem;
+    opacity: 0;
+  }
+  #trial-switch-btn.tenggelam::before { opacity: 1; }
+
+  @media (prefers-reduced-motion: reduce) {
+    #trial-switch-btn {
+      animation: none;
+      transition: none;
+      box-shadow: -8px 6px 18px var(--glow-orange), 8px 6px 18px var(--glow-green);
+    }
+  }
+</style>
+
+<script>
+  (function () {
+    const teks = [
+      '🔐 Masukkan kode pribadi',
+      '🔑 Dapatkan kode akses',
+      '✨ Full version di sini',
+      '🐣 Promo early bird',
+      '🔥 Diskon 50%'
+    ];
+    const label = trialSwitchBtn.querySelector('span');
+    let urutan = 0;
+
+    setInterval(() => {
+      if (trialSwitchBtn.classList.contains('tenggelam')) return;
+      label.classList.add('ganti');
+      setTimeout(() => {
+        urutan = (urutan + 1) % teks.length;
+        label.textContent = teks[urutan];
+        trialSwitchBtn.setAttribute('aria-label', teks[urutan]);
+        label.classList.remove('ganti');
+      }, 250);
+    }, 2500);
+
+    let timer;
+    function sembunyikan() {
+      trialSwitchBtn.classList.add('tenggelam');
+      clearTimeout(timer);
+      timer = setTimeout(() => trialSwitchBtn.classList.remove('tenggelam'), 3000);
+    }
+
+    // Sinyal scroll dikirim dari aplikasi di dalam iframe
+    window.addEventListener('message', (e) => {
+      if (e.data === 'easykasku-scroll') sembunyikan();
+    });
+
+    // Klik: menggantikan aksi klik yang lama
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#trial-switch-btn')) return;
+      e.stopPropagation();
+
+      // Kalau sedang menyelip, ketukan pertama hanya memunculkan tombol
+      if (trialSwitchBtn.classList.contains('tenggelam')) {
+        clearTimeout(timer);
+        trialSwitchBtn.classList.remove('tenggelam');
+        return;
+      }
+      if (urutan === 0) {
+        showCodeScreen();
+      } else {
+        window.open(document.querySelector('.pin-link').href, '_blank', 'noopener');
+      }
+    }, true);
+  })();
+</script>
+<style>
+  /* Semua ambience berganti warna */
+  @property --glow-orange { syntax: '<color>'; inherits: true; initial-value: rgba(253,190,160,.75); }
+  @property --glow-green  { syntax: '<color>'; inherits: true; initial-value: rgba(170,232,192,.75); }
+  @keyframes warna-ambience {
+    0%, 100% { --glow-orange: rgba(253,190,160,.75);  --glow-green: rgba(170,232,192,.75); }
+    20%      { --glow-orange: rgba(249,194,221,.75); --glow-green: rgba(253,230,163,.75); }
+    40%      { --glow-orange: rgba(204,190,250,.75); --glow-green: rgba(249,194,221,.75); }
+    60%      { --glow-orange: rgba(176,210,250,.75);  --glow-green: rgba(204,190,250,.75); }
+    80%      { --glow-orange: rgba(170,232,222,.75);  --glow-green: rgba(176,210,250,.75); }
+  }
+  @media (prefers-reduced-motion: reduce) { :root { animation: none; } }
+</style>
+<style>
+  /* Badan tombol floating ikut warna ambience */
+  #trial-switch-btn {
+    border: 2.5px solid transparent;
+    background:
+      linear-gradient(100deg, var(--glow-orange), var(--glow-green)) padding-box,
+      linear-gradient(#ffffff, #ffffff) padding-box,
+      linear-gradient(100deg, var(--glow-orange), var(--glow-green)) border-box,
+      linear-gradient(100deg, var(--glow-orange), var(--glow-green)) border-box,
+      #ffffff;
+    --ombak: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 40' preserveAspectRatio='none'%3E%3Cpath fill='%23ffffff' fill-opacity='.45' d='M0 20Q30 2 60 20T120 20V40H0Z'/%3E%3C/svg%3E");
+  }
+</style>
+<style>
+  /* Tulisan tombol floating ikut berganti warna (versi gelap agar terbaca) */
+  @property --teks-ambience { syntax: '<color>'; inherits: true; initial-value: #7c2d12; }
+  @keyframes warna-teks {
+    0%, 100% { --teks-ambience: #7c2d12; }
+    20%      { --teks-ambience: #831843; }
+    40%      { --teks-ambience: #4c1d95; }
+    60%      { --teks-ambience: #1e3a8a; }
+    80%      { --teks-ambience: #134e4a; }
+  }
+  #trial-switch-btn { color: var(--teks-ambience); }
+  @media (prefers-reduced-motion: reduce) { :root { animation: none; } }
+</style>
+<style>
+  /* Ombak untuk tombol hitam dan tombol kode akses */
+  .btn-primary, .pin-link {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    --ombak: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 40' preserveAspectRatio='none'%3E%3Cpath fill='%23ffffff' fill-opacity='.22' d='M0 20Q30 2 60 20T120 20V40H0Z'/%3E%3C/svg%3E");
+  }
+  .btn-primary::after, .pin-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    border-radius: inherit;
+    background:
+      var(--ombak) 0 100% / 160px 72% repeat-x,
+      var(--ombak) 0 100% / 240px 52% repeat-x;
+    animation: gelombang-tombol 6s linear infinite;
+  }
+  @keyframes gelombang-tombol {
+    to { background-position: 160px 100%, -240px 100%; }
+  }
+
+  /* Tombol hitam: tanpa ambience */
+  .btn-primary, .btn-primary:hover:not(:disabled) { box-shadow: none; }
+
+  /* Tombol kode akses: sama seperti tombol floating */
+  .pin-link {
+    padding: 12px 20px;
+    border: 2.5px solid transparent;
+    background:
+      linear-gradient(100deg, var(--glow-orange), var(--glow-green)) padding-box,
+      linear-gradient(#ffffff, #ffffff) padding-box,
+      linear-gradient(100deg, var(--glow-orange), var(--glow-green)) border-box,
+      linear-gradient(100deg, var(--glow-orange), var(--glow-green)) border-box,
+      #ffffff;
+    color: var(--teks-ambience);
+    font-weight: 800;
+    animation: denyut 2s ease-in-out infinite;
+    --ombak: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 40' preserveAspectRatio='none'%3E%3Cpath fill='%23ffffff' fill-opacity='.45' d='M0 20Q30 2 60 20T120 20V40H0Z'/%3E%3C/svg%3E");
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .btn-primary::after, .pin-link::after { animation: none; }
+    .pin-link { animation: none; }
+  }
+</style>
+<style>
+  /* Ikon tampil utuh: tanpa background dan tanpa bingkai */
+  .brand-logo, .pin-logo, .splash-logo {
+    border: 0 !important;
+    background: transparent !important;
+    border-radius: 0 !important;
+    object-fit: contain !important;
+    height: auto !important;
+  }
+</style>
+<!-- Perekam suara easyKasKu: tempel tepat di atas </body> -->
+<style>
+  #rekam { position: fixed; left: 50%; bottom: 88px; transform: translateX(-50%); z-index: 50; display: flex; align-items: center; gap: 16px; padding: 10px 10px 10px 22px; border-radius: 999px; background: #141414; box-shadow: 0 10px 28px rgba(0,0,0,.28); }
+  #rekam[hidden] { display: none; }
+  #tirai { position: fixed; inset: 0; z-index: 49; cursor: pointer; }
+  #rekam[hidden] + #tirai { display: none; }
+  #rekam .teks { position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); width: max-content; max-width: 80vw; padding: 6px 12px; border-radius: 12px; background: #fff; color: #141414; font-size: 13px; box-shadow: 0 4px 14px rgba(0,0,0,.2); }
+  #rekam .gelombang { display: flex; align-items: center; gap: 4px; height: 32px; cursor: pointer; }
+  #rekam i { width: 4px; height: 8px; border-radius: 4px; background: #fff; animation: naik .9s ease-in-out infinite; }
+  #rekam i:nth-child(2n) { animation-delay: -.3s; }
+  #rekam i:nth-child(3n) { animation-delay: -.6s; }
+  @keyframes naik { 50% { height: 30px; } }
+  #rekam button { width: 44px; height: 44px; border: 0; border-radius: 50%; background: #fff; color: #141414; display: grid; place-items: center; cursor: pointer; }
+</style>
+<div id="rekam" hidden>
+  <div class="teks" aria-live="polite"></div>
+  <div class="gelombang" ><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <button type="button" aria-label="Kirim">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M3 20.5 21 12 3 3.500v6.6l11 1.900-11 1.900z"/></svg>
+  </button>
+</div>
+<div id="tirai"></div>
+<script>
+(function () {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const kotak = document.getElementById('rekam');
+  const layar = kotak.querySelector('.teks');
+  let tunggu = null;
+  let rec = null, tujuan = null, asal = '', final = '', sementara = '';
+  const balas = (pesan) => { if (tujuan) tujuan.postMessage(pesan, asal); };
+
+  // pisahkan tiap item dengan koma: sesudah nominal (k, rb, ribu, juta, angka ribuan)
+  function pisahItem(teks) {
+    const satuan = '(?:k|rb|ribu(?:an)?|jt|juta|seribu|sejuta)';
+    const nominal = '(?:\\d+(?:[.,]\\d+)?\\s?' + satuan + '|\\d{1,3}(?:\\.\\d{3})+|\\d{4,}(?!\\s?' + satuan + ')|' + satuan.replace('k|', '') + ')';
+    const pola = new RegExp('(\\b' + nominal + '\\b(?:\\s(?:setengah|rupiah))?)' +
+      // jangan pisah bila nominal masih berlanjut (1 juta 200 ribu) atau sisanya hanya keterangan waktu
+      '(?!\\s*$|\\s(?:\\d+(?:[.,]\\d+)?\\s?' + satuan + '|\\d+\\sratus|(?:[a-z]+\\s)?(?:ratus|puluh|belas)\\b|(?:setengah|rupiah)\\b|(?:tadi|kemarin|kemaren)(?:\\s(?:pagi|siang|sore|malam))?\\s*$))' +
+      '[\\s,.]+(?:(?:dan|terus|trus|lalu|sama|kemudian|juga)\\s+)*', 'gi');
+    return teks.replace(pola, '$1, ').replace(/,\s*$/, '');
+  }
+
+  function tutup(kirim) {
+    if (!rec) return;
+    if (kirim && !(final + sementara).trim()) { layar.textContent = 'Belum ada suara yang tertangkap. Bicara lagi, atau ketuk di luar untuk batal.'; return; }
+    const r = rec; rec = null;
+    kotak.hidden = true;
+    let beres = false;
+    r.onerror = null;
+    const akhiri = () => {
+      if (beres) return;
+      beres = true;
+      r.onend = r.onresult = null;
+      try { r.abort(); } catch (_) {}
+      const teks = (final + ' ' + sementara).replace(/\s+/g, ' ').trim();
+      if (kirim && teks) balas({ type: 'easykasku-voice-result', transcript: pisahItem(teks) });
+      balas({ type: 'easykasku-voice-state', listening: false });
+    };
+    r.onend = akhiri;
+    if (kirim) { r.stop(); setTimeout(akhiri, 1500); } else akhiri();
+  }
+
+  function mulai() {
+    if (rec) return;
+    if (!SR) { balas({ type: 'easykasku-voice-error', error: 'browser tidak mendukung' }); return; }
+    final = ''; sementara = '';
+    let simpan = '';
+    rec = new SR();
+    rec.lang = 'id-ID';
+    rec.continuous = !/iPad|iPhone|iPod/.test(navigator.userAgent);
+    rec.interimResults = true;
+    clearTimeout(tunggu);
+    const ini = rec;
+    tunggu = setTimeout(() => {
+      if (rec === ini && !(final + sementara).trim()) layar.textContent = 'Belum ada teks. Ketuk di luar untuk batal, lalu coba lagi semenit lagi.';
+    }, 4000);
+    rec.onresult = (e) => {
+      let tetap = '';
+      sementara = '';
+      for (const h of e.results) { if (h.isFinal) tetap += h[0].transcript + ' '; else sementara += h[0].transcript; }
+      final = simpan + tetap;
+      layar.textContent = (final + sementara).trim();
+    };
+    rec.onerror = (e) => {
+      if (e.error === 'no-speech') { layar.textContent = 'Tidak terdengar suara.'; return; }
+      balas({ type: 'easykasku-voice-error', error: e.error });
+      tutup(false);
+    };
+    rec.onend = () => { if (rec) { simpan = final; try { rec.start(); } catch (_) { tutup(true); } } };
+    try {
+      rec.start();
+      layar.textContent = 'Silakan bicara...';
+      kotak.hidden = false;
+      balas({ type: 'easykasku-voice-state', listening: true });
+    } catch (e) {
+      rec = null;
+      balas({ type: 'easykasku-voice-error', error: e.message });
+    }
+  }
+
+  window.addEventListener('message', (e) => {
+    if (!/^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/.test(e.origin)) return;
+    const jenis = e.data && e.data.type;
+    if (jenis !== 'easykasku-voice-start' && jenis !== 'easykasku-voice-stop') return;
+    tujuan = e.source; asal = e.origin;
+    // "stop" saat tidak sedang merekam berarti status aplikasi tertinggal: mulai baru
+    if (jenis === 'easykasku-voice-stop' && rec) tutup(true); else { tutup(false); mulai(); }
+  });
+  kotak.querySelector('button').addEventListener('click', () => tutup(true));
+  // ketukan di mana pun selain tombol kirim = batal
+  kotak.addEventListener('click', (e) => { if (!e.target.closest('button')) tutup(false); });
+  document.getElementById('tirai').addEventListener('click', () => tutup(false));
+})();
+</script>
+</body>
+</html>
