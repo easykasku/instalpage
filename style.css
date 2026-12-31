@@ -172,9 +172,9 @@
     .brand-logo {
       width: 42px;
       height: 42px;
-      border-radius: 12px;
-      object-fit: cover;
-      border: 1.5px solid #141414;
+      border-radius: 0;
+      object-fit: contain;
+      border: 0;
       background: #ffffff;
       flex-shrink: 0;
     }
@@ -429,9 +429,9 @@
     .pin-logo {
       width: 52px;
       height: 52px;
-      border-radius: 14px;
-      object-fit: cover;
-      border: 1.5px solid #141414;
+      border-radius: 0;
+      object-fit: contain;
+      border: 0;
       background: #ffffff;
       margin-bottom: 14px;
     }
@@ -572,9 +572,9 @@
     .splash-logo {
       width: 96px;
       height: 96px;
-      border-radius: 24px;
-      object-fit: cover;
-      border: 2px solid #141414;
+      border-radius: 0;
+      object-fit: contain;
+      border: 0;
       background: #ffffff;
       animation: logoPop 0.45s cubic-bezier(0.22, 1, 0.36, 1);
     }
@@ -819,3 +819,6 @@
   #rekam i:nth-child(3n) { animation-delay: -.6s; }
   @keyframes naik { 50% { height: 30px; } }
   #rekam button { width: 44px; height: 44px; border: 0; border-radius: 50%; background: #fff; color: #141414; display: grid; place-items: center; cursor: pointer; }
+
+/* Logo sambutan: tanpa bingkai, sedikit lebih ke atas */
+#logo-screen { padding-bottom: 12vh; }
