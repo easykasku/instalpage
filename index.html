@@ -1406,6 +1406,17 @@
   let rec = null, tujuan = null, asal = '', final = '', sementara = '';
   const balas = (pesan) => { if (tujuan) tujuan.postMessage(pesan, asal); };
 
+  // pisahkan tiap item dengan koma: sesudah nominal (k, rb, ribu, juta, angka ribuan)
+  function pisahItem(teks) {
+    const satuan = '(?:k|rb|ribu(?:an)?|jt|juta|seribu|sejuta)';
+    const nominal = '(?:\\d+(?:[.,]\\d+)?\\s?' + satuan + '|\\d{1,3}(?:\\.\\d{3})+|\\d{4,}(?!\\s?' + satuan + ')|' + satuan.replace('k|', '') + ')';
+    const pola = new RegExp('(\\b' + nominal + '\\b(?:\\s(?:setengah|rupiah))?)' +
+      // jangan pisah bila nominal masih berlanjut (1 juta 200 ribu) atau sisanya hanya keterangan waktu
+      '(?!\\s*$|\\s(?:\\d+(?:[.,]\\d+)?\\s?' + satuan + '|\\d+\\sratus|(?:[a-z]+\\s)?(?:ratus|puluh|belas)\\b|(?:setengah|rupiah)\\b|(?:tadi|kemarin|kemaren)(?:\\s(?:pagi|siang|sore|malam))?\\s*$))' +
+      '[\\s,.]+(?:(?:dan|terus|trus|lalu|sama|kemudian|juga)\\s+)*', 'gi');
+    return teks.replace(pola, '$1, ').replace(/,\s*$/, '');
+  }
+
   function tutup(kirim) {
     if (!rec) return;
     if (kirim && !(final + sementara).trim()) { layar.textContent = 'Belum ada suara yang tertangkap. Bicara lagi, atau ketuk di luar untuk batal.'; return; }
@@ -1419,7 +1430,7 @@
       r.onend = r.onresult = null;
       try { r.abort(); } catch (_) {}
       const teks = (final + ' ' + sementara).replace(/\s+/g, ' ').trim();
-      if (kirim && teks) balas({ type: 'easykasku-voice-result', transcript: teks });
+      if (kirim && teks) balas({ type: 'easykasku-voice-result', transcript: pisahItem(teks) });
       balas({ type: 'easykasku-voice-state', listening: false });
     };
     r.onend = akhiri;
