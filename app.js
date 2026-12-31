@@ -1,4 +1,4 @@
-    // Ganti dengan URL /exec dari Gerbang.gs
+// Ganti dengan URL /exec dari Gerbang.gs
     const GERBANG_URL = 'https://script.google.com/macros/s/AKfycbzNUhVa_VqXJLRqXoogCCi7AyCzs0q6o3DbMeqsI-tNtAaBRc2U_J1utKBBL0zLWkQ/exec';
 
     const KEY_ADDED = 'easykasku_added_to_home';
@@ -95,27 +95,41 @@
       pinBoxesWrap.classList.add('shake');
     }
 
-    async function verifyCode(code) {
+    // diam = true: kunjungan ulang dengan alamat tersimpan. Aplikasi sudah terbuka,
+    // jadi verifikasi berjalan di belakang layar dan hanya menutup aplikasi kalau kode ternyata tidak berlaku.
+    async function verifyCode(code, diam) {
       if (sedangCek) return;
       sedangCek = true;
       const normalized = String(code || '').trim().toUpperCase();
-      showLogo();
+      if (!diam) showLogo();
 
       try {
         const res = await fetch(GERBANG_URL, { method: 'POST', body: normalized });
         const data = await res.json();
         if (!data.ok) {
-          tampilkanGagal(data.pesan);
+          if (diam) {
+            try {
+              localStorage.removeItem('easykasku_url');
+              localStorage.removeItem('easykasku_trial');
+            } catch (e) {}
+            showCodeScreen();
+            tampilkanGagal(data.pesan);
+          } else {
+            tampilkanGagal(data.pesan);
+          }
           return;
         }
         try {
           localStorage.setItem(KEY_ADDED, '1');
           localStorage.setItem(KEY_CODE, normalized);
+          localStorage.setItem('easykasku_url', data.url);
+          localStorage.setItem('easykasku_trial', data.trial ? '1' : '0');
           localStorage.removeItem('easykasku_saved_pin');
         } catch (e) {}
-        openApp(data.url, data.trial);
+        if (!diam) openApp(data.url, data.trial);
       } catch (e) {
-        tampilkanGagal('Tidak bisa terhubung. Periksa internet lalu coba lagi.');
+        // saat diam, aplikasi tetap dibiarkan terbuka walau tidak ada koneksi
+        if (!diam) tampilkanGagal('Tidak bisa terhubung. Periksa internet lalu coba lagi.');
       } finally {
         sedangCek = false;
       }
@@ -189,7 +203,17 @@
     } else if (forceChangeCode) {
       showCodeScreen();
     } else if (alreadyAdded && savedCode) {
-      verifyCode(savedCode);
+      let urlTersimpan = '', trialTersimpan = false;
+      try {
+        urlTersimpan = localStorage.getItem('easykasku_url') || '';
+        trialTersimpan = localStorage.getItem('easykasku_trial') === '1';
+      } catch (e) {}
+      if (urlTersimpan) {
+        openApp(urlTersimpan, trialTersimpan); // langsung terbuka, tanpa menunggu Apps Script
+        verifyCode(savedCode, true);
+      } else {
+        verifyCode(savedCode);
+      }
     } else if (alreadyAdded) {
       showCodeScreen();
     } else {
