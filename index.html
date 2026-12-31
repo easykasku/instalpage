@@ -1375,5 +1375,83 @@
     .pin-link { animation: none; }
   }
 </style>
+<!-- Perekam suara easyKasKu: tempel tepat di atas </body> -->
+<style>
+  #rekam { position: fixed; left: 50%; bottom: 88px; transform: translateX(-50%); z-index: 50; display: flex; align-items: center; gap: 16px; padding: 10px 10px 10px 22px; border-radius: 999px; background: #141414; box-shadow: 0 10px 28px rgba(0,0,0,.28); }
+  #rekam[hidden] { display: none; }
+  #rekam .gelombang { display: flex; align-items: center; gap: 4px; height: 32px; cursor: pointer; }
+  #rekam i { width: 4px; height: 8px; border-radius: 4px; background: #fff; animation: naik .9s ease-in-out infinite; }
+  #rekam i:nth-child(2n) { animation-delay: -.3s; }
+  #rekam i:nth-child(3n) { animation-delay: -.6s; }
+  @keyframes naik { 50% { height: 30px; } }
+  #rekam button { width: 44px; height: 44px; border: 0; border-radius: 50%; background: #fff; color: #141414; display: grid; place-items: center; cursor: pointer; }
+</style>
+<div id="rekam" hidden>
+  <div class="gelombang" title="Ketuk untuk batal"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <button type="button" aria-label="Kirim">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M3 20.5 21 12 3 3.500v6.6l11 1.900-11 1.900z"/></svg>
+  </button>
+</div>
+<script>
+(function () {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const kotak = document.getElementById('rekam');
+  let rec = null, tujuan = null, asal = '', final = '', sementara = '';
+  const balas = (pesan) => { if (tujuan) tujuan.postMessage(pesan, asal); };
+
+  function tutup(kirim) {
+    if (!rec) return;
+    const r = rec; rec = null;
+    kotak.hidden = true;
+    r.onend = () => {
+      const teks = (final + ' ' + sementara).replace(/\s+/g, ' ').trim();
+      if (kirim && teks) balas({ type: 'easykasku-voice-result', transcript: teks });
+      balas({ type: 'easykasku-voice-state', listening: false });
+    };
+    if (kirim) r.stop(); else r.abort();
+  }
+
+  function mulai() {
+    if (rec) return;
+    if (!SR) { balas({ type: 'easykasku-voice-error', error: 'browser tidak mendukung' }); return; }
+    final = ''; sementara = '';
+    let simpan = '';
+    rec = new SR();
+    rec.lang = 'id-ID';
+    rec.continuous = true;
+    rec.interimResults = true;
+    rec.onresult = (e) => {
+      let tetap = '';
+      sementara = '';
+      for (const h of e.results) { if (h.isFinal) tetap += h[0].transcript + ' '; else sementara += h[0].transcript; }
+      final = simpan + tetap;
+    };
+    rec.onerror = (e) => {
+      if (e.error === 'no-speech') return;
+      balas({ type: 'easykasku-voice-error', error: e.error });
+      tutup(false);
+    };
+    rec.onend = () => { if (rec) { simpan = final; try { rec.start(); } catch (_) { tutup(true); } } };
+    try {
+      rec.start();
+      kotak.hidden = false;
+      balas({ type: 'easykasku-voice-state', listening: true });
+    } catch (e) {
+      rec = null;
+      balas({ type: 'easykasku-voice-error', error: e.message });
+    }
+  }
+
+  window.addEventListener('message', (e) => {
+    if (!/^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/.test(e.origin)) return;
+    const jenis = e.data && e.data.type;
+    if (jenis !== 'easykasku-voice-start' && jenis !== 'easykasku-voice-stop') return;
+    tujuan = e.source; asal = e.origin;
+    if (jenis === 'easykasku-voice-start') mulai(); else tutup(true);
+  });
+  kotak.querySelector('button').addEventListener('click', () => tutup(true));
+  kotak.querySelector('.gelombang').addEventListener('click', () => tutup(false));
+})();
+</script>
 </body>
 </html>
