@@ -609,7 +609,7 @@
   <iframe
     id="app-frame"
     title="easyKasKu"
-    allow="clipboard-read; clipboard-write"
+    allow="clipboard-read; clipboard-write; microphone"
   ></iframe>
 
   <!-- Tombol Wavy Hitam (muncul khusus saat memakai kode trial CTTMDH) -->
@@ -1005,9 +1005,53 @@
       timer = setTimeout(() => trialSwitchBtn.classList.remove('tenggelam'), 3000);
     }
 
-    // Sinyal scroll dikirim dari aplikasi di dalam iframe
+    // Sinyal scroll & Web Speech API (postMessage dua arah) dari iframe Apps Script
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let voiceRec = null;
+    let voiceTargetWin = null;
+    let voiceTargetOrigin = '*';
+
+    function sendVoiceToApp(payload) {
+      if (voiceTargetWin) voiceTargetWin.postMessage(payload, voiceTargetOrigin);
+    }
+
     window.addEventListener('message', (e) => {
-      if (e.data === 'easykasku-scroll') sembunyikan();
+      if (e.data === 'easykasku-scroll') {
+        sembunyikan();
+        return;
+      }
+      const d = e.data;
+      if (!d || typeof d !== 'object') return;
+
+      if (d.type === 'easykasku-voice-start') {
+        voiceTargetWin = e.source;
+        voiceTargetOrigin = e.origin || '*';
+        if (!SR) {
+          sendVoiceToApp({ type: 'easykasku-voice-error', error: 'Browser tidak mendukung SpeechRecognition' });
+          return;
+        }
+        try {
+          if (voiceRec) voiceRec.abort();
+          voiceRec = new SR();
+          voiceRec.lang = d.lang || 'id-ID';
+          voiceRec.interimResults = false;
+          voiceRec.maxAlternatives = 1;
+          voiceRec.onstart = () => sendVoiceToApp({ type: 'easykasku-voice-state', listening: true });
+          voiceRec.onresult = (ev) => {
+            const transcript = (ev.results && ev.results[0] && ev.results[0][0] && ev.results[0][0].transcript || '').trim();
+            sendVoiceToApp({ type: 'easykasku-voice-result', transcript });
+          };
+          voiceRec.onerror = (ev) => sendVoiceToApp({ type: 'easykasku-voice-error', error: ev.error || 'gagal' });
+          voiceRec.onend = () => sendVoiceToApp({ type: 'easykasku-voice-state', listening: false });
+          voiceRec.start();
+        } catch (err) {
+          sendVoiceToApp({ type: 'easykasku-voice-error', error: (err && err.message) || 'error' });
+        }
+      }
+
+      if (d.type === 'easykasku-voice-stop' && voiceRec) {
+        try { voiceRec.stop(); } catch (_) {}
+      }
     });
 
     // Klik: menggantikan aksi klik yang lama
