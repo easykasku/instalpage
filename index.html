@@ -3,7 +3,38 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#fbfbf9" />
+  <meta name="theme-color" content="#f8f9fa" />
+  <script>
+    /* Mode gelap: ikut HP. Kalau di Profil aplikasi dipilih lain, pilihan itu yang diingat. */
+    (function () {
+      var KUNCI = 'easykasku_tema';
+      var hp = window.matchMedia('(prefers-color-scheme: dark)');
+      function simpanan() { try { return localStorage.getItem(KUNCI); } catch (e) { return null; } }
+      function pasang(gelap) {
+        document.documentElement.classList.toggle('gelap', gelap);
+        /* Meta dibuat ulang supaya status bar langsung ikut berubah */
+        document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) { m.remove(); });
+        var m = document.createElement('meta');
+        m.name = 'theme-color';
+        m.content = gelap ? '#0e1013' : '#f8f9fa';
+        document.head.appendChild(m);
+      }
+      function otomatis() { var t = simpanan(); pasang(t ? t === 'gelap' : hp.matches); }
+      otomatis();
+      hp.addEventListener('change', otomatis);
+      /* Kabar dari aplikasi di dalam frame */
+      window.addEventListener('message', function (e) {
+        if (!/^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/.test(e.origin)) return;
+        if (!e.data || e.data.type !== 'easykasku-tema') return;
+        var gelap = e.data.gelap === true;
+        try {
+          if (gelap === hp.matches) localStorage.removeItem(KUNCI);
+          else localStorage.setItem(KUNCI, gelap ? 'gelap' : 'terang');
+        } catch (x) {}
+        pasang(gelap);
+      });
+    })();
+  </script>
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="easyKasKu" />
@@ -16,7 +47,7 @@
   <title>easyKasKu</title>
   <style>
     :root {
-      --bg: #fbfbf9;
+      --bg: #f8f9fa;
       --surface: #ffffff;
       --surface-soft: #f5f5f2;
       --text: #141414;
@@ -61,7 +92,7 @@
       border: 0;
       display: block;
       z-index: 1;
-      background: #ffffff;
+      background: var(--bg);
     }
 
     /* Tombol Wavy Hitam: "Masukkan kode pribadi" (muncul khusus saat mode Trial) */
@@ -1258,6 +1289,29 @@
     object-fit: contain !important;
     height: auto !important;
   }
+</style>
+<style>
+  /* Mode gelap: halaman instal, kode akses, dan layar logo */
+  .gelap {
+    color-scheme: dark;
+    --bg: #0e1013; --surface: #181b20; --surface-soft: #22262c; --text: #eef0f2; --muted: #a3a9b2; --border: #2c3138;
+    --ink-btn: #f1f3f5; --mint-bg: #2a2f36; --mint-border: #3a4049; --danger: #ff8f8c;
+    --shadow-card: 0 10px 30px rgba(0, 0, 0, .45); --shadow-sheet: 0 -14px 40px rgba(0, 0, 0, .5);
+  }
+  /* Logo bergaris hitam: dibalik jadi putih, ungunya tetap ungu */
+  .gelap .brand-logo, .gelap .pin-logo, .gelap .splash-logo { filter: invert(1) hue-rotate(180deg); }
+  .gelap .btn-primary { color: #141414; --ombak: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 40' preserveAspectRatio='none'%3E%3Cpath fill='%23000000' fill-opacity='.12' d='M0 20Q30 2 60 20T120 20V40H0Z'/%3E%3C/svg%3E"); }
+  .gelap .tab-btn.active { background: #3a4049; }
+  .gelap .steps li, .gelap .guide-note { color: #d5d9de; }
+  .gelap .confirm-row { background: var(--surface); }
+  .gelap .confirm-row:hover { border-color: #434a54; background: var(--surface-soft); }
+  .gelap .confirm-row input[type="checkbox"] { accent-color: #f1f3f5; }
+  .gelap #pin-screen { background: rgba(14, 16, 19, .88); }
+  .gelap .pin-sheet { background: var(--surface); }
+  .gelap .sheet-handle { background: #434a54; }
+  .gelap .pin-glow-wrap { background: var(--surface); border-color: var(--border); box-shadow: 0 4px 12px rgba(0, 0, 0, .3); }
+  .gelap .pin-box { background: #0e1013; border-color: #434a54; }
+  .gelap .pin-box:focus { background: #22262c; border-color: #f1f3f5; }
 </style>
 <!-- Perekam suara easyKasKu: tempel tepat di atas </body> -->
 <style>
