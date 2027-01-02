@@ -11,7 +11,13 @@
       var hp = window.matchMedia('(prefers-color-scheme: dark)');
       function simpanan() { try { return localStorage.getItem(KUNCI); } catch (e) { return null; } }
       function pasang(gelap) {
-        document.documentElement.classList.toggle('gelap', gelap);
+        var akar = document.documentElement;
+        akar.classList.toggle('gelap', gelap);
+        /* Warna dasar ditulis langsung: Safari iPhone mengambil warna status bar dari sini juga */
+        var warna = gelap ? '#0e1013' : '#f8f9fa';
+        akar.style.backgroundColor = warna;
+        akar.style.colorScheme = gelap ? 'dark' : 'light';
+        if (document.body) document.body.style.backgroundColor = warna;
         /* Meta dibuat ulang supaya status bar langsung ikut berubah */
         document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) { m.remove(); });
         var m = document.createElement('meta');
@@ -43,6 +49,7 @@
             localStorage.setItem(kunciTitipan(), JSON.stringify(isi));
             if (d.kunci === 'tema') {
               if (d.nilai === 'auto') localStorage.removeItem(KUNCI); else localStorage.setItem(KUNCI, d.nilai);
+              otomatis();
             }
           } catch (x) {}
         }
@@ -881,12 +888,18 @@
       function finishLogo() {
         if (done) return;
         done = true;
+        window.removeEventListener('message', siap);
         setTimeout(() => logoScreen.classList.add('hidden'), 150);
       }
+      // Pesan pertama dari aplikasi = tampilannya sudah jalan
+      function siap(e) {
+        if (/^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/.test(e.origin)) finishLogo();
+      }
 
-      appFrame.addEventListener('load', finishLogo, { once: true });
+      window.addEventListener('message', siap);
+      appFrame.addEventListener('load', () => setTimeout(finishLogo, 2500), { once: true });
       appFrame.src = url;
-      setTimeout(finishLogo, 600);
+      setTimeout(finishLogo, 8000);
     }
 
     function tampilkanGagal(pesan) {
@@ -1535,6 +1548,12 @@
     tutupBtn.focus();
   }
 
+  function bukaSetelahLogo() {
+    const logo = document.getElementById('logo-screen');
+    if (logo.classList.contains('active') && !logo.classList.contains('hidden')) tunda = setTimeout(bukaSetelahLogo, 200);
+    else tunda = setTimeout(buka, 400);
+  }
+
   function tutup() {
     clearTimeout(tunda);
     clearInterval(ganti);
@@ -1556,12 +1575,19 @@
     const aktif = trialSwitchBtn.classList.contains('visible');
     if (aktif === trialAktif) return;
     trialAktif = aktif;
-    if (aktif) tunda = setTimeout(buka, 900); // tunggu layar logo hilang
+    if (aktif) tunda = setTimeout(bukaSetelahLogo, 300);
     else tutup();
   }
   new MutationObserver(cekTrial).observe(trialSwitchBtn, { attributes: true, attributeFilter: ['class'] });
   cekTrial();
 })();
 </script>
+<style>
+  html, body { position: fixed; inset: 0; overscroll-behavior: none; }
+  body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  input { -webkit-user-select: text; user-select: text; }
+  /* Mencegah bingkai aplikasi dicat putih selagi memuat di mode gelap */
+  #app-frame { color-scheme: light; }
+</style>
 </body>
 </html>
